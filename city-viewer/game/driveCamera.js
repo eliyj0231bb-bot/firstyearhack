@@ -8,18 +8,20 @@
 import * as THREE from 'three';
 
 const VIEWS = {
-  chase: { back: 11, up: 4.5, ahead: 6 }, // metres behind / above / look-ahead
-  overhead: { back: 18, up: 70, ahead: 4 },
+  chase: { back: 5.7, up: 2.45, ahead: 2.6, speedBack: 1.6, speedUp: 0.45, speedAhead: 2 },
+  overhead: { back: 18, up: 70, ahead: 4, speedBack: 4, speedUp: 1.5, speedAhead: 6 },
 };
 
 /** The ideal camera position + look-at point for this car right now. */
 export function cameraPoseFor(car, view = 'chase', look) {
   const v = VIEWS[view];
   const fwd = car.forward();
+  const chase = view === 'chase';
+  const [baseBack, baseUp] = (chase && car.spec?.cam) || [v.back, v.up];
   // Look a little further ahead (and back off a bit) when going fast.
   const fast = Math.min(1, Math.abs(car.speed) / 24);
-  const back = Math.max(v.back, car.spec?.cam?.[0] || 0) + fast * 4;
-  const up = Math.max(v.up, car.spec?.cam?.[1] || 0) + fast * 1.5;
+  const back = baseBack + fast * v.speedBack;
+  const up = baseUp + fast * v.speedUp;
   const heading = car.heading + (look?.yaw ?? 0);
   const orbit = new THREE.Vector3(-Math.sin(heading), 0, -Math.cos(heading));
   const elevation = Math.atan2(up, back) + (look?.pitch ?? 0);
@@ -27,8 +29,9 @@ export function cameraPoseFor(car, view = 'chase', look) {
   const position = car.position.clone()
     .addScaledVector(orbit, -radius * Math.cos(elevation))
     .add(new THREE.Vector3(0, Math.max(1.55, radius * Math.sin(elevation)), 0));
-  const lead = (v.ahead + fast * 6) * Math.max(0.15, Math.cos(look?.yaw ?? 0));
-  const lookAt = car.position.clone().addScaledVector(fwd, lead).add(new THREE.Vector3(0, 1.2, 0));
+  const lead = (v.ahead + fast * v.speedAhead) * Math.max(0.15, Math.cos(look?.yaw ?? 0));
+  const targetHeight = chase ? car.spec?.look ?? 1.2 : 1.2;
+  const lookAt = car.position.clone().addScaledVector(fwd, lead).add(new THREE.Vector3(0, targetHeight, 0));
   return { position, lookAt };
 }
 

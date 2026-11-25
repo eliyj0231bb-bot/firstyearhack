@@ -30,11 +30,18 @@ test('selection remains attached to a vehicle when distances change and cycles i
 
 test('adding the new shortcuts preserves existing user bindings', async () => {
   const { defaultBindings, normalizeBindings } = await import('../js/keybindings.js');
-  const old=defaultBindings();delete old.KeyJ;delete old.KeyB;delete old.KeyU;
+  const old=defaultBindings();
+  for (const code of ['KeyJ','KeyB','KeyU','KeyX','KeyY']) delete old[code];
   old.KeyW='KeyJ';
+  old.KeyS='KeyX';
+  old.KeyD='KeyY';
   const upgraded=normalizeBindings(old);
   assert.equal(upgraded.KeyW,'KeyJ');
   assert.notEqual(upgraded.KeyJ,'KeyJ');
+  assert.equal(upgraded.KeyS,'KeyX');
+  assert.equal(upgraded.KeyD,'KeyY');
+  assert.notEqual(upgraded.KeyX,'KeyX');
+  assert.notEqual(upgraded.KeyY,'KeyY');
   assert.equal(new Set(Object.values(upgraded)).size,Object.keys(upgraded).length);
   assert.equal(upgraded.KeyF,'KeyF');assert.equal(upgraded.KeyG,'KeyG');assert.equal(upgraded.KeyH,'KeyH');
 });

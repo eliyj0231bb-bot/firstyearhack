@@ -13,6 +13,8 @@
 // Forward = -z in the car's own model (same as the camera's convention).
 
 import * as THREE from 'three';
+import { canDrift, limitTurnRate } from './steering.js';
+import { limitCruiseSpeed } from './driveSpeed.js';
 
 // ---- Tuning knobs (play with these!) ---------------------------------------
 const ACCELERATION = 9; // m/s per second with full throttle
@@ -24,8 +26,8 @@ const DRAG = 0.5; // air drag (bigger at high speed)
 const ROLLING = 2; // m/s per second lost when coasting
 const TURN_RATE = 1.9; // radians per second at full lock
 const GRIP = 9; // how fast sideways sliding stops
-const DRIFT_GRIP = 1.6; // ...while handbraking (low = long slides)
-const HANDBRAKE_TURN = 0.7; // extra turning on the handbrake
+const DRIFT_GRIP = 1.6; // low grip while drifting or handbraking
+const DRIFT_TURN = 0.7; // extra turning while drifting
 
 // Real car size (metres): the viewer is life-size.
 const LENGTH = 4.55;
@@ -65,13 +67,14 @@ export class DrivableCar {
 
   /**
    * One frame of driving.
-   * input = { throttle: 0..1, brake: 0..1, steer: -1 (right) .. 1 (left), handbrake: bool }
+   * input = { throttle: 0..1, brake: 0..1, steer: -1 (right) .. 1 (left), handbrake: bool, drift: bool, cruise: bool }
    * Returns true if we crashed into something hard this frame.
    */
-  update(dt, input, others = []) {
+  update(dt, input, others = [], { limitSteering = true } = {}) {
     const fwd = this.forward();
     const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
-    let speed = this.velocity.dot(fwd); // forward part of the velocity
+    const lastSpeed = this.velocity.dot(fwd);
+    let speed = lastSpeed;
     let slide = this.velocity.dot(right); // sideways part
 
     // ---- Speed: throttle, brake/reverse, handbrake, drag ----
@@ -84,15 +87,16 @@ export class DrivableCar {
       speed = Math.abs(speed) < slow ? 0 : speed - Math.sign(speed) * slow;
     }
     speed = Math.max(-(this.spec.rev || MAX_REVERSE), Math.min(this.spec.max || MAX_SPEED, speed));
+    if (input.cruise && input.throttle && !input.brake) speed = limitCruiseSpeed(speed, lastSpeed, dt, this.kind);
 
-    // ---- Grip: shrink the sideways slide (much less on the handbrake) ----
-    slide *= Math.exp(-(input.handbrake ? DRIFT_GRIP : GRIP) * dt);
+    const drifting = canDrift(input.drift, this.kind, speed);
+    slide *= Math.exp(-(input.handbrake || drifting ? DRIFT_GRIP : GRIP) * dt);
 
     // ---- Steering: only when moving; flips when reversing (like a real car) ----
     const speedFactor = Math.max(-1, Math.min(1, speed / 6));
-    const turn = TURN_RATE + (input.handbrake ? HANDBRAKE_TURN : 0);
+    const turn = input.steer * (TURN_RATE + (drifting ? DRIFT_TURN : 0)) * speedFactor;
     const headingBefore = this.heading;
-    this.mesh.rotation.y += input.steer * turn * speedFactor * dt;
+    this.mesh.rotation.y += (limitSteering ? limitTurnRate(turn, speed, this.length, drifting) : turn) * dt;
 
     // Rebuild the velocity with the OLD direction vectors: after turning, the
     // old "forward" is partly sideways - that's what makes the back slide out.

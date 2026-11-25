@@ -88,7 +88,7 @@ export class PoliceCar {
     }
     // Gentle mode: hang back ~12 m behind you (scary, but can't catch you).
     if (holding) input = { throttle: 0, brake: c.speed > 0.5 ? 0.6 : 0, steer: input.steer, handbrake: false };
-    c.update(dt, input, others);
+    c.update(dt, input, others, { limitSteering: false });
     return null;
   }
 

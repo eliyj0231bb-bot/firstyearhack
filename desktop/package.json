@@ -1,0 +1,33 @@
+{
+  "name": "strand-city-desktop",
+  "version": "0.1.0",
+  "description": "Windows desktop edition of Strand City Viewer",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "node stage.cjs && electron .",
+    "build:win": "node stage.cjs && electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "qrcode-generator": "1.4.4",
+    "three": "0.160.0"
+  },
+  "build": {
+    "appId": "io.github.strandcity.viewer",
+    "productName": "Strand City Viewer",
+    "directories": {
+      "output": "../dist"
+    },
+    "files": ["main.cjs", "package.json"],
+    "extraResources": [
+      { "from": ".game", "to": "city-viewer" }
+    ],
+    "win": {
+      "target": "portable",
+      "artifactName": "Strand-City-Viewer-${arch}.exe",
+      "signAndEditExecutable": false
+    }
+  }
+}

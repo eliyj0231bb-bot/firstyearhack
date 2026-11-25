@@ -1,4 +1,5 @@
 node_modules
+desktop/.game/
 dist
 dist-ssr
 .env

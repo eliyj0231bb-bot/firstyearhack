@@ -48,7 +48,7 @@ export class KeyboardMouseSource {
     this.bindings = defaultBindings();
   }
 
-  bind(domElement, getMode, isPaused = () => false) {
+  bind(domElement, getMode, isPaused = () => false, allowPointerLock = () => true, isCursorReleased = () => false) {
     if (this._bound) return;
     this._bound = true;
     this.getMode = getMode;
@@ -72,11 +72,11 @@ export class KeyboardMouseSource {
     });
     addEventListener('blur', () => this.reset());
     this.el.addEventListener('mousedown', () => {
-      if (isPaused()) return;
+      if (isPaused() || isCursorReleased()) return;
       const m = this.getMode();
       if (m === 'walk' || m === 'fly') {
         this.dragging = true;
-        if (!document.pointerLockElement) {
+        if (!document.pointerLockElement && allowPointerLock()) {
           try {
             const p = this.el.requestPointerLock();
             if (p && p.catch) p.catch(() => {});
@@ -88,7 +88,7 @@ export class KeyboardMouseSource {
       this.dragging = false;
     });
     addEventListener('mousemove', (e) => {
-      if (isPaused()) return;
+      if (isPaused() || isCursorReleased()) return;
       const m = this.getMode();
       if (m !== 'walk' && m !== 'fly') return;
       if (document.pointerLockElement === this.el || this.dragging) {

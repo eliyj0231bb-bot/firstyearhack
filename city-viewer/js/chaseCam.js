@@ -1,6 +1,8 @@
 /** Third-person chase camera with wall pull-in. */
 
 import * as THREE from 'three';
+import { LookOrbit } from '../game/lookOrbit.js';
+import { DEFAULT_CAM_DISTANCE } from './settings.js';
 
 const _pivot = new THREE.Vector3();
 const _target = new THREE.Vector3();
@@ -8,7 +10,6 @@ const _ideal = new THREE.Vector3();
 const _head = new THREE.Vector3();
 const _tmp = new THREE.Vector3();
 
-const DEFAULT_D = 4.5;
 const MIN_D = 2.5;
 const MAX_D = 8;
 const GROW_SPEED = 6;
@@ -28,25 +29,30 @@ export function init(c) {
 export function createViewState(camera) {
   return {
     camera: camera || null,
-    distance: DEFAULT_D,
-    pullD: DEFAULT_D,
+    distance: DEFAULT_CAM_DISTANCE,
+    pullD: DEFAULT_CAM_DISTANCE,
+    orbit: new LookOrbit(),
     firstPerson: false,
     snap: true,
   };
 }
 
 export function snapChase(p) {
-  if (p.view) p.view.snap = true;
+  if (p.view) {
+    p.view.snap = true;
+    p.view.orbit.reset();
+  }
 }
 
 function setIdeal(out, p, D, elev) {
   _pivot.set(p.pos.x, p.pos.y + 1.6, p.pos.z);
   const cosE = Math.cos(elev);
   const sinE = Math.sin(elev);
+  const yaw = p.yaw + p.view.orbit.yaw;
   out.set(
-    _pivot.x + Math.sin(p.yaw) * D * cosE,
+    _pivot.x + Math.sin(yaw) * D * cosE,
     _pivot.y + D * sinE,
-    _pivot.z + Math.cos(p.yaw) * D * cosE
+    _pivot.z + Math.cos(yaw) * D * cosE
   );
   return out;
 }
@@ -109,7 +115,8 @@ export function updateChaseCam(p, dt, blockedAt) {
 
   if (p.body) p.body.visible = true;
 
-  const elev = ctx.clamp(-p.pitch, ELEV_MIN, ELEV_MAX);
+  const pitch = p.source?.kind === 'keyboard' ? view.orbit.pitch : -p.pitch;
+  const elev = ctx.clamp(0.16 + pitch, ELEV_MIN, ELEV_MAX);
   setIdeal(_ideal, p, view.distance, elev);
   const clearD = maxClearDist(p, _ideal, blockedAt);
   const maxD = Math.min(view.distance, clearD);
@@ -134,7 +141,7 @@ export function updateChaseCam(p, dt, blockedAt) {
   cam.position.copy(_tmp);
   if (cam.position.y < MIN_Y) cam.position.y = MIN_Y;
 
-  _target.set(p.pos.x, p.pos.y + 1.45, p.pos.z);
+  _target.set(p.pos.x, p.pos.y + 1.12, p.pos.z);
   cam.lookAt(_target);
 
   _head.set(p.pos.x, p.pos.y + 1.6, p.pos.z);

@@ -6,6 +6,17 @@ A browser game and 3D sightseeing viewer covering the real streets within 2 km o
 
 Run `npm start` from the repository root and open <http://localhost:8080>.
 
+### Windows desktop edition
+
+Run `dist/Strand-City-Viewer-x64.exe` to play in a dedicated window. The portable EXE bundles the browser engine, game files and rendering libraries. It starts its own server on port 18180 and stops it when the game window closes. Desktop saves are stored in the app profile. To use the phone controllers, connect both devices to the same LAN and allow the desktop app through the Windows private-network firewall if prompted.
+
+Build the portable EXE from the repository root:
+
+```sh
+npm --prefix desktop ci
+npm --prefix desktop run build:win
+```
+
 On Windows, double-click `start-game.cmd` in the repository root to start the server and open the game automatically. Keep its console window open while playing. Opening `index.html` directly with a `file://` address cannot run the game's ES modules; that page shows launcher instructions instead of a loading bar.
 
 The opening cover stays visible while the shared map loads. Once it is ready, the main menu offers **Street Missions** and **Sightseeing**. Choosing a mode starts its population and player systems using the already loaded map. Street Missions opens at the Strand car and includes deliveries, police pursuits, time travel and local split screen. Sightseeing opens in Orbit mode and includes Walk, Fly and traffic driving, including bicycles.
@@ -25,13 +36,31 @@ The first visit needs internet access for Three.js and the QR code library on js
 | 1 | Orbit | left drag rotate · right drag pan · wheel zoom · WASD move · Q/E turn |
 | 2 | Walk | click to lock the mouse · WASD walk · Shift jog · Space jump |
 | 3 | Fly | WASD move · Space/E up · C/Q down · Shift faster · wheel speed |
-| 4 | Drive or ride the nearest available vehicle | W/S accelerate/brake (hold S to back up) · A/D steer · Space brake · V change vehicle · C chase/first-person camera · R back on the road |
-| 5 | Street vehicle | Enter the selected nearby vehicle · WASD/arrows drive · Space handbrake · V chase/overhead |
+| 4 | Drive or ride the nearest available vehicle | W cruise · Left Shift accelerate · S brake or reverse · A/D steer · Space drift or brake on a bicycle · X handbrake · V change vehicle · C chase/first-person camera · R back on the road |
+| 5 | Street vehicle | Enter the selected nearby vehicle · W cruise · Left Shift accelerate · S brake or reverse · A/D steer · Space drift or brake on a bicycle · X handbrake · V chase/overhead |
 | F | Street vehicle interaction | Get out, or enter the selected accessible vehicle within 6 m of its body |
 | G / H or mouse wheel | Street vehicle selection | Previous / next nearby vehicle while on foot |
 | J | Street item | Use the equipped item (P1) |
 
-In single-viewport driving, click the game view to lock the mouse, then move it to look around. Esc releases the mouse and opens Pause. Hold the forward key (W by default) to steer toward the view. The camera centers on the vehicle heading after about 1.25 seconds of mouse inactivity. A/D overrides the steering assistance. Hold the left mouse button and drag if the browser prevents locking.
+In single-viewport driving, click the game view to lock the mouse, then move it to look around. The third-person chase camera follows close behind the vehicle and eases back toward its heading after about 1.25 seconds of mouse inactivity. Press Y to toggle steering assist. It starts off. When enabled, hold W to steer toward the recent mouse view. A/D takes priority. Esc releases the mouse and opens Pause. Hold the left mouse button and drag if the browser prevents locking.
+
+Holding W builds up to a steady 36 km/h in a car or about 16 km/h on a bicycle. Hold Left Shift to accelerate past cruise speed. If you release Left Shift while holding W, the vehicle slows smoothly to the cruise speed.
+
+Regular steering is limited more at higher speeds and on longer vehicles. Hold Space with a steering key while driving a car forward above about 13 km/h to drift with less grip and a faster turn. Use X for the handbrake. On a bicycle, Space brakes. P2 holds Right Shift with the arrow keys to drift.
+
+On foot with keyboard and mouse in third person, W/S moves forward and back, A/D turns the player, and the mouse orbits the close camera. Y toggles steering assist. With assist enabled, holding W walks toward the recent mouse view. A/D takes priority. The camera eases back behind the player when the mouse rests. Use the bracket keys to adjust the follow distance or V to change perspective.
+
+### Sightseeing routes
+
+The route editor is open when Sightseeing starts. Choose **Walk to edit** to record ground points or **Fly to edit** for aerial points. Press **M** to record your position in either mode. In flight, **H** switches avatar visibility. The point list supports numeric edits, ordering, and removal. Use **Waterloo route** to load the sample or **Clear points** to remove the current route and start over. Important shortcut hints appear by default. They can be turned off in **Esc → Settings → Shortcuts**.
+
+**Generate road** builds a translucent two-lane road and saves it separately from draft point edits. It stays visible while exploring and grows fainter as you move away. Ground lights mark the approaches and any parts of the route that follow existing roads. Drive through either ground entrance to join the route, then continue onto ordinary roads at the other end. You can also steer off a level side where there is space. Your current vehicle and speed carry through both transitions. The drive panel replaces the editor while you're on the route.
+
+The starting and finishing points snap to the map surface. Intermediate points retain their height where the road has clearance. The later section rises where the road crosses itself, and ramps lift the road over buildings. **Drive route** starts at the first point, and **Auto cruise** follows the current direction until the next endpoint. Driving input takes over from automatic cruise. On raised sections, side-wall contact briefly reduces speed and turns the car back toward the road. The Sightseeing save includes the active route and distance traveled.
+
+Click the **Start** or **Finish** label in the scene, or use the matching buttons in the route panel or Settings to jump there. The editor jumps above the selected point in Fly. While driving, the car jumps to the endpoint and stops.
+
+Hold **Left Alt** to temporarily free a locked mouse while the game keeps running. Release the key to resume mouse look. The shortcut is editable in **Esc → Settings → Shortcuts**.
 
 In Street Missions, the 1997 boot and opening swoop end at the orange Strand car. Press a key to skip the intro or open `?skipIntro=1`. Press B or use the split-screen toggle in Settings for two cars. P1 uses WASD, and P2 uses the arrow keys with Right Ctrl for the handbrake. Entering Walk ends the two-car session. In Sightseeing Walk, V switches between first and third person. Press A on a gamepad or select **Add bot** under Settings for up to four walking views.
 

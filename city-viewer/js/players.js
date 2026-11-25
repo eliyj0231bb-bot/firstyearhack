@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { InputState, fillBotInput } from './input.js';
 import { createViewState, snapChase } from './chaseCam.js';
+import { viewSteering } from '../game/steering.js';
 import { createProtagonist, strideLength, PRIMARY_AVATAR, PRIMARY_COLOUR } from './protagonist.js';
 import { hasCharacterDetail } from './character-detail.js';
 
@@ -12,6 +13,7 @@ const GRAVITY = 22;
 const JUMP_VY = 5;
 const RADIUS = 0.28;
 const EASE = 8;
+const WALK_TURN_RATE = 2.55;
 const SEP_MIN = 0.6;
 const MAX_SLOTS = 8;
 const MAX_VIEWS = 4;
@@ -69,6 +71,7 @@ export function createPlayer(slot, source, opts = {}) {
     aW: null,
     gait: { phase: 0, weight: 0, run: 0, heading: null, vx: 0, vz: 0 },
     paused: false,
+    walkSteeringAssist: false,
     leaveArmed: false,
   };
   if (opts.camera && p.view) p.view.camera = opts.camera;
@@ -124,8 +127,15 @@ export function updatePlayer(p, dt) {
     snapChase(p);
   }
 
-  const fp = p.view && p.view.firstPerson;
-  if (fp) {
+  const keyboardChase = p.source?.kind === 'keyboard' && p.view && !p.view.firstPerson;
+  if (keyboardChase) {
+    p.view.orbit.rotate(inp.lookYaw, -inp.lookPitch);
+    p.view.orbit.update(dt);
+    const assist = p.walkSteeringAssist && inp.moveY > 0 && !inp.moveX ? viewSteering(p.view.orbit) : 0;
+    const turn = (assist || -inp.moveX) * WALK_TURN_RATE * dt;
+    p.yaw += turn;
+    if (assist) p.view.orbit.followTurn(turn);
+  } else if (p.view?.firstPerson) {
     p.yaw += inp.lookYaw;
     p.pitch = ctx.clamp(p.pitch + inp.lookPitch, -1.52, 1.52);
   } else {
@@ -133,7 +143,7 @@ export function updatePlayer(p, dt) {
     p.pitch = ctx.clamp(p.pitch + inp.lookPitch, -1.2, 0.35);
   }
 
-  let wishX = inp.moveX;
+  let wishX = keyboardChase ? 0 : inp.moveX;
   let wishY = inp.moveY;
   const wLen = Math.hypot(wishX, wishY);
   if (wLen > 1) {

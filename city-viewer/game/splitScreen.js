@@ -3,7 +3,7 @@
 // P2 gets their own blue car and their own camera. Each frame we draw the
 // city TWICE: once into the left half (P1's camera) and once into the right
 // half (P2's camera), using renderer.setViewport + setScissor.
-// P2 drives with the arrow keys (Right Ctrl = handbrake) or the phone controller.
+// P2 drives with the arrow keys, Right Ctrl for the handbrake and Right Shift to drift.
 
 import * as THREE from 'three';
 import { DrivableCar } from './car.js';
@@ -67,6 +67,7 @@ export class SplitScreen {
       brake: key('ArrowDown') ? 1 : 0,
       steer: (key('ArrowLeft') ? 1 : 0) - (key('ArrowRight') ? 1 : 0),
       handbrake: key('ControlRight'),
+      drift: key('ShiftRight'),
     };
     if (phoneInput) {
       input.throttle = Math.max(input.throttle, phoneInput.throttle);

@@ -1,3 +1,5 @@
+import { validRoutePoints } from '../game/sightseeingRoute.js';
+
 const PREFIX = 'kclCitySave:';
 const VEHICLES = new Set(['cab','car','van','bus','routemaster','bike','saloon','estate']);
 const finite = value => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) < 1e9;
@@ -29,6 +31,9 @@ export function validSave(s) {
     if (!Array.isArray(s.patrols) || s.patrols.length > 3 || s.patrols.some(p => p && !pose(p))) return false;
   }
   if (s.mode === 'drive' && (!s.drive || !VEHICLES.has(s.drive.kind) || !['x','z','yaw','vx','vz'].every(k => finite(s.drive[k])))) return false;
+  if (s.tour && (s.mode !== 'drive' || !validRoutePoints(s.tour.points) || s.tour.points.length < 2 ||
+      !finite(s.tour.distance) || s.tour.distance < 0 || !finite(s.tour.offset) ||
+      (s.tour.direction != null && s.tour.direction !== 1 && s.tour.direction !== -1))) return false;
   return true;
 }
 export function readSave(activity, storage = localStorage) {

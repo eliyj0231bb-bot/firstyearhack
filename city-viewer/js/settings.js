@@ -1,10 +1,12 @@
 /** Per-source play settings in localStorage (`kclCityPlay`). */
 
 const KEY = 'kclCityPlay';
+export const DEFAULT_CAM_DISTANCE = 3;
 const DEFAULT = {
   lookSens: 1,
   invertY: false,
-  camDistance: 4.5,
+  camDistance: DEFAULT_CAM_DISTANCE,
+  showShortcutHints: true,
 };
 
 export function loadSettings() {
@@ -29,5 +31,5 @@ export function applyToSource(source, settings) {
   if (!source) return;
   source.lookSens = settings.lookSens ?? 1;
   source.invertY = !!settings.invertY;
-  source.defaultCamDistance = settings.camDistance ?? 4.5;
+  source.defaultCamDistance = settings.camDistance ?? DEFAULT_CAM_DISTANCE;
 }

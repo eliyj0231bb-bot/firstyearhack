@@ -1,6 +1,7 @@
 /** Split-screen layouts (CSS pixels). Recomputed on resize / join / leave. */
 
 import * as THREE from 'three';
+import { createViewState } from './chaseCam.js';
 
 const DIV = 2;
 
@@ -52,7 +53,7 @@ export function recompute(players, W, H) {
       cam = ctx.sharedCamera;
       cam.fov = 58;
     } else {
-      if (!p.view) p.view = { camera: null, distance: 4.5, pullD: 4.5, firstPerson: false, snap: true };
+      p.view ??= createViewState();
       if (!p._splitCam) {
         p._splitCam = new THREE.PerspectiveCamera(58, 1, 0.1, 14000);
       }
