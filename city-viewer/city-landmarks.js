@@ -438,29 +438,68 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
   function courtsPortal() {
     const [x,z]=project(51.5134735,-0.1135462);
     const court=model('Royal Courts of Justice · Strand entrance',x,z,0.321), face=court.frame();
-    face.box(10.5,15.8,0.42,0,7.94,0.19,limestone);
-    for (const [w,h] of [[6.7,10.4],[5.9,9.82],[5.0,9.12]]) {
-      const layer=(6.7-w)*0.068;
-      opening(face,0,0.16,0.44+layer,w,h,3.7,{pointed:true,border:0.25,fill:0x494641,frame:layer>0.06?shadeStone:lightStone});
+    face.box(10.5,13.9,0.42,0,6.95,0.19,limestone);
+    // The Strand portal has nested stone mouldings, paired granite shafts and two inner doors.
+    for (const [w,h,z] of [[7.12,10.5,0.44],[6.59,10.1,0.58],[6.05,9.65,0.71],[5.48,9.19,0.83]]) {
+      opening(face,0,0.16,z,w,h,h-3.9,{pointed:true,border:0.18,fill:0x423e37,frame:lightStone});
     }
+    const shaft=0x867369;
+    for (const sign of [-1,1]) {
+      for (const [offset,z] of [[2.84,0.96],[3.11,0.83],[3.38,0.70]]) {
+        const x=sign*offset;
+        face.round(0.095,0.127,3.54,x,2.05,z,shaft,stone,10);
+        face.round(0.16,0.11,0.18,x,3.87,z,lightStone,stone,10);
+        face.box(0.30,0.20,0.32,x,0.24,z,shadeStone);
+      }
+      opening(face,sign*1.08,0.18,0.97,1.9,4.64,2.03,{pointed:true,border:0.17,frame:shadeStone,fill:0x494237});
+      for (const inset of [-0.46,0.46]) {
+        face.box(0.036,2.58,0.028,sign*1.08+inset,1.51,1.10,0x302b27);
+      }
+      face.box(0.07,0.20,0.06,sign*0.43,1.34,1.12,iron,metal);
+    }
+    face.mesh(new THREE.CircleGeometry(0.51,24).translate(0,5.48,0.97),0x272626);
+    face.mesh(new THREE.TorusGeometry(0.51,0.069,6,24).translate(0,5.48,1.00),shadeStone);
+
+    // The projecting arcade sits in front of the central hall's five upper lights.
+    face.box(9.54,2.21,0.026,0,12.12,0.419,0x6a6358);
+    for (let bay=-2;bay<=2;bay++) {
+      opening(face,bay*0.73,11.11,0.43,0.47,2.08,0.63,{pointed:true,border:0.09,fill:darkGlass,lit:true});
+    }
+    const galleryOuter=archPoints(1.06,2.42,0.84,true);
+    const galleryInner=archPoints(0.87,2.24,0.73,true);
+    const galleryArch=[...galleryOuter.slice(1),galleryOuter[0],galleryInner[0],...galleryInner.slice(1).reverse()];
+    for (let bay=-4;bay<=4;bay++) {
+      const x=bay*1.06;
+      face.shape(galleryArch,0.13,x,11.05,0.77,lightStone);
+      face.round(0.064,0.082,1.51,x-0.53,11.82,0.94,shaft,stone,8);
+      face.box(0.23,0.14,0.27,x-0.53,12.61,0.94,lightStone);
+    }
+    face.round(0.064,0.082,1.51,4.77,11.82,0.94,shaft,stone,8);
+    cornice(face,9.78,10.99,0.33,0.82);
+    cornice(face,10.2,13.77,0.35,0.49);
+
+    pediment(face,8.4,13.89,0.42,5.1,lightStone);
+    const roseY=15.87, roseZ=0.80;
+    face.mesh(new THREE.CircleGeometry(1.29,40).translate(0,roseY,roseZ),darkGlass,windows);
+    for (const [radius,tube] of [[1.34,0.12],[1.20,0.048],[0.70,0.036],[0.29,0.048]]) {
+      face.mesh(new THREE.TorusGeometry(radius,tube,6,32).translate(0,roseY,roseZ+0.055),lightStone);
+    }
+    for (let petal=0;petal<12;petal++) {
+      const angle=petal*TAU/12, dx=Math.cos(angle), dy=Math.sin(angle);
+      face.mesh(new THREE.TorusGeometry(0.20,0.031,5,12).scale(1.19,0.92,1).rotateZ(angle)
+        .translate(dx*0.93,roseY+dy*0.93,roseZ+0.065),lightStone);
+      face.beam([dx*0.29,roseY+dy*0.29,roseZ+0.05],
+        [dx*0.70,roseY+dy*0.70,roseZ+0.05],0.027,lightStone,stone,5);
+    }
+
     for (const x of [-4.37,4.37]) {
-      face.box(0.49,10.16,0.58,x,5.19,0.51,shadeStone);
-      face.box(0.77,0.30,0.72,x,4.83,0.62,lightStone);
-      opening(face,x,10.76,0.47,0.65,3.16,0.93,{pointed:true,border:0.12});
-      face.mesh(new THREE.OctahedronGeometry(0.56).scale(0.57,1.35,0.57).translate(x,15.99,0.62),lightStone);
+      opening(face,x,3.31,0.46,0.86,5.32,1.56,{pointed:true,border:0.17,lit:true});
+      face.box(0.084,3.60,0.12,x,5.22,0.61,lightStone);
+      face.mesh(new THREE.TorusGeometry(0.27,0.049,6,16).translate(x,7.61,0.63),lightStone);
+      face.round(0.35,0.46,3.01,x,15.33,0.67,limestone,stone,8);
+      face.round(0.027,0.39,1.38,x,17.47,0.67,shadeStone,stone,8);
     }
-    face.mesh(new THREE.CircleGeometry(0.96,32).translate(0,12.63,0.48),shadeStone);
-    face.mesh(new THREE.TorusGeometry(0.94,0.13,8,32).translate(0,12.63,0.52),lightStone);
-    for (let i=0;i<8;i++) {
-      const a=i*TAU/8;
-      face.beam([0,12.63,0.54],[0.81*Math.cos(a),12.63+0.81*Math.sin(a),0.54],0.065,lightStone);
-    }
-    for(const sign of [-1,1]){
-      face.beam([sign*1.18,9.26,0.70],[sign*0.42,10.65,0.70],0.085,lightStone);
-      face.mesh(new THREE.TorusGeometry(0.32,0.058,6,20).translate(sign*0.52,12.63,0.61),lightStone);
-      face.box(0.12,2.24,0.16,sign*1.19,1.58,0.74,0x777267);
-    }
-    pediment(face,10.7,15.3,0.42,4.08,lightStone);
+    face.round(0.05,0.33,3.40,0,20.17,0.12,shadeStone,stone,8);
     court.finish();
   }
 
