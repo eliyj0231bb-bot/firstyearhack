@@ -1,6 +1,6 @@
 # Model realism progress
 
-Status: **real-photo and generated-material refinement in progress (2026-11-27)**. Repository `eliyj0231bb-bot/firstyearhack`. Integration branch `city-viewer`.
+Status: **model optimization paused at the user's request (2026-11-27)**. Repository `eliyj0231bb-bot/firstyearhack`. Integration branch `city-viewer`. Continue bug fixing when requested; do not resume model-realism batches without a new user instruction.
 
 ## Goal and acceptance
 
@@ -34,11 +34,15 @@ The app uses Node.js 22 or 24 without npm runtime dependencies. Run `npm test` f
 
 ## Recurring work and quota
 
+Model optimization is paused. Do not schedule or continue the five-hour model-refinement task while this pause is active. The instructions below are historical planning notes, not a current trigger.
+
 The requested earliest first run is **2026-11-25 at 19:00 Europe/London**, with five hours between triggers. The account determines the quota reset. Configure this cadence when a scheduler can start Codex Cloud without the desktop running.
 
 At each trigger, check whether the preceding run is active and skip duplicate launches. Skip when included quota is unavailable. Limit a batch to one landmark, street segment, or model family. Record changed models, reference URLs, test and comparison results, and the next unresolved item in this file. Commit each tested checkpoint on the fork so the next session can resume. End recurring work when every family satisfies the checks. Never purchase additional quota.
 
 ## Next batches
+
+The following model batches are deferred until the user resumes model optimization.
 
 1. Finish the courts frontage and verify the entrance from the gameplay camera. Continue down the Strand through Bush House, St Mary-le-Strand and Somerset House using paired elevation and detail photographs.
 2. Match Covent Garden, St Paul's, Westminster, South Bank and the bridges. Review ordinary facades, roofs, surfaces and props in the adjacent blocks.
