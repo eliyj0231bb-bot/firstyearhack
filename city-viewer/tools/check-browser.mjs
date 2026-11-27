@@ -118,6 +118,11 @@ try {
   await evaluate('window.captureBridgeQA()');
   const shot = await cdp('Page.captureScreenshot', {format:'png'});
   writeFileSync(join(profile, 'bridge.png'), Buffer.from(shot.data, 'base64'));
+  const court = await evaluate('window.captureCourtQA()');
+  assert.ok(court.parts > 0 && court.triangles > 1000, JSON.stringify(court));
+  const courtShot = await cdp('Page.captureScreenshot', {format:'png'});
+  writeFileSync(join(profile, 'court.png'), Buffer.from(courtShot.data, 'base64'));
+  console.log('Court render:', court, join(profile, 'court.png'));
   assert.deepEqual(errors, [], 'No renderer exceptions');
   console.log('Browser regression passed. Screenshot:', join(profile, 'bridge.png'));
 } finally {

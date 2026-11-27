@@ -30,6 +30,20 @@ window.checkDriveBeyondFinish = () => {
     ground:DRIVE.ground,building:isBld(DRIVE.x,DRIVE.z),start,ahead,walls,circles,
     rasterFringe,traffic:traffic?{kind:traffic.k,x:traffic.px,z:traffic.pz}:null};
 };
+window.captureCourtQA = () => {
+  const entrance=scene.getObjectByName('Royal Courts of Justice · Strand entrance');
+  if(!entrance)throw Error('Court entrance missing');
+  tourDrive=null;releaseDrive();setMode('orbit');inMainMenu=true;
+  const yaw=entrance.rotation.y, front=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+  const target=entrance.position.clone().add(new THREE.Vector3(0,9,0));
+  camera.position.copy(target).addScaledVector(front,33);camera.position.y=17;
+  camera.lookAt(target);controls.target.copy(target);hours=14;setLook('london');
+  scene.getObjectByName('London botanical trees').visible=false;
+  document.getElementById('ui').hidden=true;labelRenderer.domElement.style.display='none';renderScene(0);
+  return {name:entrance.name,parts:entrance.children.length,
+    triangles:entrance.children.reduce((n,m)=>n+(m.geometry?.index?.count??m.geometry?.attributes?.position?.count??0)/3,0),
+    center:entrance.position.toArray()};
+};
 window.checkTourFlow = () => {
   kbSource.reset();
   const click=id=>document.getElementById(id).click();

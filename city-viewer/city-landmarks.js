@@ -438,6 +438,48 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
   function courtsPortal() {
     const [x,z]=project(51.5134735,-0.1135462);
     const court=model('Royal Courts of Justice · Strand entrance',x,z,0.321), face=court.frame();
+    // The central hall sits behind two stepped Strand wings. These keep the
+    // paired lancets, upper arcades and polygonal stair turrets readable from
+    // street level without replacing the mapped mass of the courthouse.
+    for(const side of [-1,1]){
+      const wingX=side*9.35, wingZ=1.10;
+      face.box(6.7,14.45,0.64,wingX,7.225,wingZ,limestone);
+      face.box(6.9,0.28,0.82,wingX,6.15,wingZ+0.04,shadeStone);
+      face.box(7.0,0.24,0.84,wingX,10.68,wingZ+0.04,lightStone);
+      face.box(7.15,0.38,0.90,wingX,14.43,wingZ+0.02,lightStone);
+      face.box(6.55,1.04,0.52,wingX,15.08,wingZ-0.07,shadeStone);
+      for(let bay=-2;bay<=2;bay++)
+        opening(face,wingX+bay*1.22,14.61,wingZ+0.24,0.64,0.88,0.31,
+          {pointed:true,border:0.075,frame:lightStone,fill:0x514d43});
+      face.box(6.9,0.22,0.77,wingX,15.68,wingZ,lightStone);
+      for(const level of [1.18,6.53])for(const offset of [-0.94,0.94]){
+        const sx=wingX+offset;
+        opening(face,sx,level,wingZ+0.37,0.74,3.55,1.26,
+          {pointed:true,border:0.13,frame:lightStone,fill:darkGlass,lit:true});
+        face.box(0.11,2.45,0.09,sx,level+1.31,wingZ+0.55,shadeStone);
+      }
+      for(const offset of [-2.27,0,2.27]){
+        const sx=wingX+offset;
+        opening(face,sx,11.06,wingZ+0.37,0.68,2.48,0.94,
+          {pointed:true,border:0.10,frame:lightStone,fill:darkGlass,lit:true});
+      }
+      for(let bay=-2;bay<=2;bay++){
+        const sx=wingX+bay*1.27;
+        face.box(0.13,0.60,0.10,sx,5.53,wingZ+0.46,lightStone);
+        face.mesh(new THREE.TorusGeometry(0.23,0.045,5,12)
+          .translate(sx,5.65,wingZ+0.52),shadeStone);
+      }
+      // A small eight-sided turret marks each return beside the recessed gate.
+      const turretX=side*5.75, turretZ=-0.30;
+      face.round(0.84,1.05,15.75,turretX,7.88,turretZ,limestone,stone,8);
+      for(const [y,r] of [[0.52,1.10],[6.05,1.00],[10.77,0.98],[15.52,0.95]])
+        face.round(r,r,0.20,turretX,y,turretZ,lightStone,stone,8);
+      for(const y of [3.25,8.12,12.82])
+        opening(face,turretX,y,turretZ+0.82,0.29,1.56,0.58,
+          {pointed:true,border:0.08,frame:lightStone,fill:darkGlass});
+      face.mesh(new THREE.ConeGeometry(1.16,3.25,8).translate(turretX,17.38,turretZ),lead);
+      face.round(0.075,0.075,0.65,turretX,19.25,turretZ,gold,metal,8);
+    }
     face.box(10.5,13.9,0.42,0,6.95,0.19,limestone);
     // The Strand portal has nested stone mouldings, paired granite shafts and two inner doors.
     for (const [w,h,z] of [[7.12,10.5,0.44],[6.59,10.1,0.58],[6.05,9.65,0.71],[5.48,9.19,0.83]]) {

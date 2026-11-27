@@ -1,6 +1,6 @@
 # Model realism progress
 
-Status: **model optimization paused at the user's request (2026-11-27)**. Repository `eliyj0231bb-bot/firstyearhack`. Integration branch `city-viewer`. Continue bug fixing when requested; do not resume model-realism batches without a new user instruction.
+Status: **model optimization resumed at the user's request (2026-11-27)**. Repository `eliyj0231bb-bot/firstyearhack`. Integration branch `city-viewer`. Work proceeds in reviewed batches; cloud scheduling is still unavailable in this session.
 
 ## Goal and acceptance
 
@@ -8,6 +8,7 @@ Work toward 95% visual fidelity for the buildings, street features, vehicles and
 
 ## Current checkpoint
 
+- Stage 13 (2026-11-27): expanded the Royal Courts of Justice Strand entrance with two stepped side wings, paired pointed lancets, repeated stone bands, miniature arcades and eight-sided stair turrets with steep lead roofs. The [Historic England listing](https://historicengland.org.uk/listing/the-list/list-entry/1264258) describes these durable architectural motifs; the [2015 entrance photograph](https://commons.wikimedia.org/wiki/File:Royal_Courts_of_Justice_-_Main_Entrance_-_geograph.org.uk_-_4355122.jpg) anchors the central view. Initial screenshot inspection found the new wings hidden by mapped building walls, so they were moved to the street-facing plane and recaptured. The [updated street-level render](city-viewer/assets/reference/courts/strand-frontage.png) shows both wings and the unchanged portal; trees are hidden only in this diagnostic view to expose the facade. The landmark remains three merged draw meshes and grows from 7,822 to 12,484 triangles. All 46 automated tests and the browser sightseeing/bridge regression passed. The Windows portable EXE rebuilt successfully (126,704,626 bytes), and its staged source contains the new frontage; this batch did not launch the EXE again because only the shared landmark geometry changed. Proportions are inferred from the existing map/model rather than a measured facade survey; close stone carving and the broader eastern frontage remain unscored, so 95% accuracy is not claimed. Next: Bush House and then the rest of the Strand block against dated street photographs.
 - Stage 12 follow-up (2026-11-27): the extended EXE check exposed a second obstruction 29.34 m beyond the tour finish. A coarse building-mask pixel covered a point outside the actual BFI footprint and was treated as an unknown wall; slow starts could get stuck there even though faster exit tests passed. Elevated-deck building checks now use the exact footprint and roof height. The new reproducible `npm run test:browser` passed a full auto cruise, stopped at the finish, accepted a real W keyboard event and drove 80.07 m farther at 10 m/s. It also verifies the offending raster fringe (mask 245, no containing footprint, non-blocking), 320 bridge samples, all six vehicle/direction handoffs, fading and reversing away from a blocked exit. All 46 `npm test` cases passed. Browser-first testing and release packaging are documented in `city-viewer/README.md`; the web source remains necessary for the EXE. The rebuilt portable EXE (126,699,421 bytes) also passed with external assets blocked: launcher, photographed ground, the twelve-species atlas, full 368 m auto cruise, W driving more than 80 m beyond the finish at 10 m/s over BFI, and shutdown of its server on exit. No renderer errors or external HTTP asset requests were observed. The earlier extended EXE failure is resolved.
 - Stage 12 (2026-11-26) corrected the stuck-car case on Waterloo Bridge. Parallel carriageway, footway and cycleway records now share an outer bridge boundary, including the southern merging approaches. Added an inferred 8.5 m clearance profile with smooth land ramps so the BFI Southbank building remains below the bridge. Road/deck/railing rendering, walking/driving floors, roadside fixtures and building collision heights now agree. Saved ground waypoints are lifted to the current supporting surface without changing the source save. Tour exits check the full vehicle footprint and retain route control with a reverse/steering hint if obstructed. Edge verified 320 clear centre-line samples through the bridge and approaches, car/estate/bus entry and exit in both directions, retained speed, continuous handoff (maximum sampled movement below 0.168 m/frame), and reversing away from a deliberately blocked exit. [Bridge render](city-viewer/assets/reference/bridge/waterloo-fixed.png). The elevation profile is a game-space inference, not surveyed geometry; it does not implement a general multi-level navigation system for the whole city.
 - Stage 11 desktop verification (2026-11-26): rebuilt `dist/Strand-City-Viewer-x64.exe` (126,701,081 bytes). The exact portable EXE started with external asset access blocked, loaded the generated 1448-pixel atlas without fallback, exposed all twelve species and 14,215 trees, entered Sightseeing and drove its sample route on auto cruise. No renderer errors or external HTTP asset requests were observed; exiting closed the app-owned server.
@@ -34,7 +35,7 @@ The app uses Node.js 22 or 24 without npm runtime dependencies. Run `npm test` f
 
 ## Recurring work and quota
 
-Model optimization is paused. Do not schedule or continue the five-hour model-refinement task while this pause is active. The instructions below are historical planning notes, not a current trigger.
+The user resumed model optimization on 2026-11-27 and confirmed no separate scheduled task exists. The five-hour cloud schedule remains a future plan; this session has no Cloud execution target or scheduling action. Continue in interactive, tested batches.
 
 The requested earliest first run is **2026-11-25 at 19:00 Europe/London**, with five hours between triggers. The account determines the quota reset. Configure this cadence when a scheduler can start Codex Cloud without the desktop running.
 
@@ -42,7 +43,7 @@ At each trigger, check whether the preceding run is active and skip duplicate la
 
 ## Next batches
 
-The following model batches are deferred until the user resumes model optimization.
+Continue with the remaining model batches in order; the entrance portion of item 1 is complete.
 
 1. Finish the courts frontage and verify the entrance from the gameplay camera. Continue down the Strand through Bush House, St Mary-le-Strand and Somerset House using paired elevation and detail photographs.
 2. Match Covent Garden, St Paul's, Westminster, South Bank and the bridges. Review ordinary facades, roofs, surfaces and props in the adjacent blocks.

@@ -8,6 +8,8 @@ The [London photo index](london-photo-sources.json) covers 898 candidate files f
 | --- | --- | --- |
 | Royal Courts of Justice, Strand entrance | [Rob Farrow, 18 Feb 2015, CC BY-SA 2.0](https://commons.wikimedia.org/wiki/File:Royal_Courts_of_Justice_-_Main_Entrance_-_geograph.org.uk_-_4355122.jpg) and [Historic England listing](https://historicengland.org.uk/listing/the-list/list-entry/1264258) | The approach photo shows nested mouldings, slender granite shafts, two inner doors, the open upper arcade and a rose window in the gable. The listing identifies five upper lights in the central hall behind the arcade. The model approximates the proportions and tracery in geometry. |
 
+The 2026-11-27 [in-game Strand frontage render](courts/strand-frontage.png) compares the expanded entrance with the references above. Its side wings, paired lancets, arcades and octagonal stair turrets follow the listing's described features. The screenshot hides only foreground trees for inspection. It is a game render, not a photograph or proof of 95% accuracy. The broader eastern elevation and fine carving still need measured photo comparison.
+
 The source photographs stay on their collection sites. Before adding a photograph as a game texture, record its author, source page, license and modifications in [the surface credits](../surfaces/README.md).
 
 ## Character, vehicle and street study
