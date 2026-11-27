@@ -4252,7 +4252,7 @@ async function loadMap(){
     if(surfaces[key].color)TILE[style]=tileMetres[key];
   }
   buildMasks();initRoadGrid();
-  landmarks=createCityLandmarks({THREE,mergeGeometries,buildings:BLD,names:NAMES,roofs:RF,project:proj,contains:pointInRing,addCircle,stoneSurface:surfaces.stone,stoneTile:tileMetres.stone});
+  landmarks=createCityLandmarks({THREE,mergeGeometries,buildings:BLD,names:NAMES,roofs:RF,project:proj,contains:pointInRing,addCircle,addSegment,stoneSurface:surfaces.stone,stoneTile:tileMetres.stone});
   scene.add(landmarks.group);
   setLoad(i18n('load2'),0.2);await nextFrame();
   buildGround();buildWater();buildRoads();buildBridges();buildRail();

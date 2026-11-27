@@ -128,6 +128,11 @@ try {
   const bushShot = await cdp('Page.captureScreenshot', {format:'png'});
   writeFileSync(join(profile, 'bush.png'), Buffer.from(bushShot.data, 'base64'));
   console.log('Bush House render:', bush, join(profile, 'bush.png'));
+  const stMary = await evaluate('window.captureStMaryQA()');
+  assert.ok(stMary.present && stMary.legacyHidden && stMary.footprintBlocked && stMary.parts > 0, JSON.stringify(stMary));
+  const stMaryShot = await cdp('Page.captureScreenshot', {format:'png'});
+  writeFileSync(join(profile, 'st-mary.png'), Buffer.from(stMaryShot.data, 'base64'));
+  console.log('St Mary le Strand render:', stMary, join(profile, 'st-mary.png'));
   assert.deepEqual(errors, [], 'No renderer exceptions');
   console.log('Browser regression passed. Screenshot:', join(profile, 'bridge.png'));
 } finally {

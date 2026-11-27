@@ -1,4 +1,4 @@
-function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, project, contains, addCircle, stoneSurface, stoneTile=2}) {
+function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, project, contains, addCircle, addSegment, stoneSurface, stoneTile=2}) {
   const TAU = Math.PI * 2;
   const group = new THREE.Group();
   group.name = 'Detailed landmarks';
@@ -492,6 +492,85 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
     }
   }
 
+  function stMaryLeStrand(outline) {
+    const site=bounds(outline.ring);
+    // Replace the generic red-brick render but retain its exact map boundary
+    // for vehicle and pedestrian collisions. The building mask stays intact.
+    omitted.add(outline);
+    for(let i=0;i<outline.ring.length;i++){
+      const a=outline.ring[i],b=outline.ring[(i+1)%outline.ring.length];
+      addSegment(a[0],a[1],b[0],b[1]);
+    }
+    const church=model('St Mary le Strand · west front',site.x,site.z,-0.99), face=church.frame();
+    face.box(14.4,15.8,25.0,0,7.9,-0.7,limestone);
+    face.round(5.82,5.82,15.8,0,7.9,-10.7,limestone,stone,20);
+    face.box(15.0,0.55,25.7,0,15.85,-0.7,lightStone);
+    face.round(6.08,6.08,0.55,0,15.84,-10.7,lightStone,stone,20);
+    face.box(12.3,0.36,23.2,0,16.28,-0.7,lead);
+    for(const side of [-1,1]){
+      const elevation=church.frame(side*7.18,0,side*Math.PI/2);
+      for(let bay=-3;bay<=3;bay++){
+        const sx=bay*3.12;
+        opening(elevation,sx,1.08,0.06,1.69,3.50,0.54,
+          {border:0.15,frame:lightStone,fill:darkGlass,lit:true});
+        opening(elevation,sx,8.15,0.06,1.90,4.74,0.85,
+          {border:0.17,frame:lightStone,fill:darkGlass,lit:true});
+        elevation.box(0.07,3.40,0.06,sx,9.94,0.27,lightStone);
+        elevation.box(1.96,0.16,0.34,sx,8.14,0.25,shadeStone);
+        if(bay%2===0)
+          elevation.shape([[-1.06,0],[1.06,0],[0,0.63]],0.13,sx,13.11,0.16,lightStone);
+        else elevation.mesh(new THREE.TorusGeometry(1.0,0.085,5,18,Math.PI)
+          .translate(sx,13.1,0.21),lightStone);
+      }
+      for(let pier=-3;pier<=4;pier++){
+        const sx=(pier-0.5)*3.12;
+        elevation.box(0.26,14.7,0.43,sx,7.35,0.20,lightStone);
+      }
+      elevation.box(24.5,0.30,0.65,0,7.18,0.22,shadeStone);
+      elevation.box(24.9,0.33,0.68,0,15.89,0.22,lightStone);
+      for(let i=-10;i<=10;i++){
+        elevation.round(0.095,0.11,0.61,i*1.13,16.54,0.12,lightStone,stone,8);
+        if(i%3===0)elevation.mesh(new THREE.SphereGeometry(0.19,8,6)
+          .translate(i*1.13,17.03,0.12),lightStone);
+      }
+    }
+    // Gibbs's bowed Ionic porch: a half-dome and four columns facing west.
+    face.box(14.1,15.7,0.38,0,7.85,11.93,limestone);
+    opening(face,0,0.45,12.19,2.70,5.56,1.45,
+      {border:0.26,frame:lightStone,fill:0x49443d});
+    for(const angle of [Math.PI/6,Math.PI/3,2*Math.PI/3,5*Math.PI/6]){
+      const sx=Math.cos(angle)*3.44,sz=13.13+Math.sin(angle)*3.44;
+      column(face,sx,0.28,sz,0.38,8.05,lightStone);
+      solidColumn(church.root,sx,sz,0.45);
+    }
+    face.mesh(new THREE.SphereGeometry(3.93,24,10,0,Math.PI,0,Math.PI/2)
+      .translate(0,8.56,13.13),limestone);
+    face.round(0.11,0.20,1.05,0,12.95,13.13,lightStone,stone,10);
+    face.mesh(new THREE.SphereGeometry(0.22,10,8).translate(0,13.56,13.13),gold,metal);
+    face.box(9.26,9.15,0.54,0,16.85,11.66,limestone);
+    for(const sx of [-2.55,-1.65,1.65,2.55]){
+      column(face,sx,12.21,12.28,0.27,8.85,lightStone);
+      face.box(0.35,0.48,0.48,sx,21.22,12.27,shadeStone);
+    }
+    opening(face,0,13.53,12.01,1.55,4.85,1.10,
+      {border:0.18,frame:lightStone,fill:darkGlass,lit:true});
+    cornice(face,9.45,21.54,0.79,11.91);
+    pediment(face,9.16,21.68,12.21,2.45,lightStone);
+    // Three diminishing tower stages and a lead spire make the island church
+    // legible above the surrounding Strand buildings.
+    for(const [y,h,w] of [[23.75,6.0,6.2],[29.98,5.0,4.86],[35.10,4.3,3.62]]){
+      face.box(w,h,w,0,y,10.22,limestone);
+      face.box(w+0.42,0.30,w+0.42,0,y+h/2+0.02,10.22,lightStone);
+      for(const sx of [-1,1])
+        opening(face,sx*w*.22,y-h*.30,10.22+w/2+0.07,w*.24,h*.58,0.72,
+          {border:0.09,frame:lightStone,fill:darkGlass});
+    }
+    face.mesh(new THREE.ConeGeometry(2.42,8.4,8).translate(0,41.55,10.22),lead,metal);
+    face.round(0.12,0.12,2.1,0,46.77,10.22,gold,metal,8);
+    face.mesh(new THREE.SphereGeometry(0.25,10,8).translate(0,47.91,10.22),gold,metal);
+    church.finish();
+  }
+
   function courtsPortal() {
     const [x,z]=project(51.5134735,-0.1135462);
     const court=model('Royal Courts of Justice · Strand entrance',x,z,0.321), face=court.frame();
@@ -619,6 +698,8 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
   if (church) {markNamedSite(church,'cathedral');cathedral(church);}
   if (somerset) {markNamedSite(somerset,'somerset');somersetCourt();}
   if (law) {markNamedSite(law,'courts');courtsPortal();}
+  const stMary=named('St Mary le Strand');
+  if(stMary)stMaryLeStrand(stMary);
   const [bx,bz]=project(51.5129,-0.1174);
   const bush=buildings.find(b=>b.k&&contains(bx,bz,b.ring));
   if (bush) {styles.set(bush,'bush');bushHouse();}
