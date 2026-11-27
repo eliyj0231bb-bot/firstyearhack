@@ -492,6 +492,57 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
     }
   }
 
+  function somersetStrand() {
+    // The Strand block is a separate, unnamed footprint in the map data.
+    const north=buildings.find(b=>!names[b.n]&&b.ring.length>35&&contains(-104,-20,b.ring));
+    if(!north)return;
+    styles.set(north,'somerset');
+    const portico=model('Somerset House · Strand entrance',-104.7,-33.9,-2.79);
+    const face=portico.frame();
+    face.box(20.2,20.65,0.55,0,10.325,0.05,lightStone);
+    for(const sx of [-6.38,0,6.38]){
+      opening(face,sx,0.06,0.45,5.25,7.36,2.48,
+        {border:0.31,frame:lightStone,fill:0x555956});
+      // The inner shadow, keystone and voussoirs make the three carriage
+      // arches legible against the existing mapped wall behind this facade.
+      face.box(4.55,0.14,0.19,sx,0.16,0.71,shadeStone);
+      face.box(0.57,0.57,0.25,sx,7.32,0.74,lightStone);
+      for(const side of [-1,1]){
+        face.box(0.14,4.9,0.27,sx+side*2.82,2.47,0.68,shadeStone);
+        for(let course=1;course<8;course++)
+          face.box(0.39,0.055,0.16,sx+side*2.91,course*0.96,0.77,shadeStone);
+      }
+      opening(face,sx,9.03,0.50,2.38,5.16,0.65,
+        {border:0.19,frame:lightStone,fill:darkGlass,lit:true});
+      face.box(2.92,0.17,0.48,sx,9.12,0.73,shadeStone);
+      face.shape([[-1.48,0],[1.48,0],[0,0.73]],0.18,sx,14.42,0.66,lightStone);
+      opening(face,sx,16.0,0.51,1.62,2.31,0.27,
+        {border:0.12,frame:lightStone,fill:darkGlass,lit:true});
+      face.mesh(new THREE.CircleGeometry(0.53,18).translate(sx,22.34,0.62),darkGlass);
+      face.mesh(new THREE.TorusGeometry(0.64,0.095,6,20)
+        .translate(sx,22.34,0.70),lightStone);
+    }
+    face.box(20.6,0.34,1.21,0,8.08,0.43,lightStone);
+    for(const sx of [-9.58,-3.2,3.2,9.58]){
+      column(face,sx,8.36,0.98,0.44,11.36,lightStone);
+      for(const dx of [-0.32,0,0.32])
+        face.shape([[-0.13,0],[0.13,0],[0.21,0.70],[0,0.52],[-0.21,0.70]],
+          0.07,sx+dx,18.83,1.53,lightStone);
+    }
+    cornice(face,21.0,20.45,1.43,0.48);
+    face.box(20.2,3.0,0.44,0,22.1,-0.05,lightStone);
+    face.box(20.9,0.26,1.06,0,23.77,0.19,lightStone);
+    for(const sx of [-9.5,9.5]){
+      face.round(0.46,0.62,0.87,sx,24.31,0.30,lightStone,stone,10);
+      face.mesh(new THREE.SphereGeometry(0.35,10,7).translate(sx,25.02,0.30),lightStone);
+    }
+    face.shape([[-4.4,0],[4.4,0],[0,1.45]],0.30,0,23.82,0.39,lightStone);
+    portico.finish();
+    // The mapped block behind this overlay would otherwise cast its own
+    // facade shadow onto the new stone screen.
+    for(const mesh of portico.root.children)mesh.receiveShadow=false;
+  }
+
   function stMaryLeStrand(outline) {
     const site=bounds(outline.ring);
     // Replace the generic red-brick render but retain its exact map boundary
@@ -696,7 +747,7 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
     somerset=named('Somerset House'), law=named('Royal Courts of Justice');
   if (tower) elizabethTower(tower);
   if (church) {markNamedSite(church,'cathedral');cathedral(church);}
-  if (somerset) {markNamedSite(somerset,'somerset');somersetCourt();}
+  if (somerset) {markNamedSite(somerset,'somerset');somersetCourt();somersetStrand();}
   if (law) {markNamedSite(law,'courts');courtsPortal();}
   const stMary=named('St Mary le Strand');
   if(stMary)stMaryLeStrand(stMary);

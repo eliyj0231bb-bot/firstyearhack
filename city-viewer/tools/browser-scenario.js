@@ -72,6 +72,23 @@ window.captureStMaryQA = () => {
     footprintBlocked:isBld(-57.71,-76.8),parts:church?.children.length??0,
     triangles:church?.children.reduce((n,m)=>n+(m.geometry?.index?.count??m.geometry?.attributes?.position?.count??0)/3,0)??0};
 };
+window.captureSomersetQA = (view=0) => {
+  tourDrive=null;releaseDrive();setMode('orbit');inMainMenu=true;
+  const center=new THREE.Vector3(-104,11,-31),yaw=-2.79;
+  const front=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+  const side=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const [distance,lateral,height]=[[28,0,18],[40,10,23]][view];
+  camera.position.copy(center).addScaledVector(front,distance).addScaledVector(side,lateral);
+  camera.position.y=height;
+  camera.lookAt(center);controls.target.copy(center);hours=14;setLook('london');
+  scene.getObjectByName('London botanical trees').visible=false;
+  document.getElementById('ui').hidden=true;labelRenderer.domElement.style.display='none';renderScene(0);
+  const entrance=scene.getObjectByName('Somerset House · Strand entrance');
+  const wing=BLD.find(b=>!NAMES[b.n]&&b.ring.length>35&&pointInRing(-104,-20,b.ring));
+  return {present:!!entrance,wingStyled:landmarks.styles.get(wing)==='somerset',
+    camera:camera.position.toArray(),parts:entrance?.children.length??0,
+    triangles:entrance?.children.reduce((n,m)=>n+(m.geometry?.index?.count??m.geometry?.attributes?.position?.count??0)/3,0)??0};
+};
 window.checkTourFlow = () => {
   kbSource.reset();
   const click=id=>document.getElementById(id).click();

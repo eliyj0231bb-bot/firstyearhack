@@ -133,6 +133,13 @@ try {
   const stMaryShot = await cdp('Page.captureScreenshot', {format:'png'});
   writeFileSync(join(profile, 'st-mary.png'), Buffer.from(stMaryShot.data, 'base64'));
   console.log('St Mary le Strand render:', stMary, join(profile, 'st-mary.png'));
+  for (let view=0;view<2;view++) {
+    const somerset = await evaluate(`window.captureSomersetQA(${view})`);
+    assert.ok(somerset.present && somerset.wingStyled && somerset.parts > 0, JSON.stringify(somerset));
+    const somersetShot = await cdp('Page.captureScreenshot', {format:'png'});
+    writeFileSync(join(profile, `somerset-${view}.png`), Buffer.from(somersetShot.data, 'base64'));
+    console.log('Somerset House render:', somerset, join(profile, `somerset-${view}.png`));
+  }
   assert.deepEqual(errors, [], 'No renderer exceptions');
   console.log('Browser regression passed. Screenshot:', join(profile, 'bridge.png'));
 } finally {
