@@ -44,6 +44,20 @@ window.captureCourtQA = () => {
     triangles:entrance.children.reduce((n,m)=>n+(m.geometry?.index?.count??m.geometry?.attributes?.position?.count??0)/3,0),
     center:entrance.position.toArray()};
 };
+window.captureBushQA = () => {
+  const entrance=scene.getObjectByName('Bush House · Kingsway entrance');
+  if(!entrance)throw Error('Bush House entrance missing');
+  tourDrive=null;releaseDrive();setMode('orbit');inMainMenu=true;
+  const front=new THREE.Vector3(Math.sin(entrance.rotation.y),0,Math.cos(entrance.rotation.y));
+  const target=entrance.position.clone().add(new THREE.Vector3(0,10,0));
+  camera.position.copy(target).addScaledVector(front,37);camera.position.y=19;
+  camera.lookAt(target);controls.target.copy(target);hours=14;setLook('london');
+  scene.getObjectByName('London botanical trees').visible=false;
+  document.getElementById('ui').hidden=true;labelRenderer.domElement.style.display='none';renderScene(0);
+  return {name:entrance.name,parts:entrance.children.length,
+    triangles:entrance.children.reduce((n,m)=>n+(m.geometry?.index?.count??m.geometry?.attributes?.position?.count??0)/3,0),
+    center:entrance.position.toArray()};
+};
 window.checkTourFlow = () => {
   kbSource.reset();
   const click=id=>document.getElementById(id).click();

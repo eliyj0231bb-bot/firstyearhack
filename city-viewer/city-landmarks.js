@@ -355,6 +355,18 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
     const bush=model('Bush House · Kingsway entrance',x,z,-2.786), face=bush.frame();
     opening(face,0,0.12,0.34,11.55,21.45,5.77,{border:0.42,fill:0x777061,frame:lightStone});
     opening(face,0,0.27,0.47,10.34,20.8,5.17,{border:0.20,fill:0x695f51,frame:shadeStone});
+    // Shallow stepped coffers give the giant semi-dome a readable depth from
+    // Kingsway. The back remains dark so the recess is visible in daylight.
+    for(let row=0;row<4;row++){
+      const y=16.27+row*1.05, domeRadius=5.03;
+      const reach=Math.sqrt(Math.max(0,domeRadius*domeRadius-(y-15.83)**2));
+      const count=Math.max(2,Math.floor(reach*1.4));
+      for(let bay=-count;bay<=count;bay++){
+        const sx=bay*reach/(count+.35);
+        face.box(0.76,0.055,0.07,sx,y,0.78,row%2?shadeStone:lightStone);
+        if(bay<count)face.box(0.055,0.82,0.07,sx+reach/(count+.35)*.48,y+.45,0.79,shadeStone);
+      }
+    }
     for (let row=0;row<3;row++) {
       const r=4.93-row*0.60;
       for (let i=1;i<12;i++) {
@@ -367,12 +379,46 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
       const sx=side*3.98;
       column(face,sx,0.20,0.96,0.67,16.6,lightStone);
       solidColumn(bush.root,sx,0.96,0.83);
+      // Acanthus-like leaves and paired volutes distinguish the giant
+      // Corinthian capitals from the plain columns used at other landmarks.
+      for(let leaf=-2;leaf<=2;leaf++)
+        face.shape([[-0.18,0],[0.18,0],[0.31,0.82],[0,0.55],[-0.29,0.82]],
+          0.06,sx+leaf*0.24,15.61,1.65,lightStone);
+      for(const offset of [-0.51,0.51])
+        face.mesh(new THREE.TorusGeometry(0.18,0.052,6,12)
+          .translate(sx+offset,16.51,1.71),lightStone);
       face.box(0.92,0.28,0.58,side*2.67,17.41,0.92,shadeStone);
-      face.mesh(new THREE.SphereGeometry(0.58,12,8).scale(0.71,1.48,0.64).translate(side*2.67,18.14,0.92),lightStone);
-      face.mesh(new THREE.SphereGeometry(0.23,10,7).translate(side*2.67,19.04,0.93),lightStone);
+      const figureX=side*2.67;
+      face.mesh(new THREE.CylinderGeometry(0.24,0.46,1.21,10).translate(figureX,18.14,0.92),lightStone);
+      face.mesh(new THREE.SphereGeometry(0.19,10,7).translate(figureX,18.93,0.93),lightStone);
+      face.beam([figureX,18.42,0.93],[figureX-side*0.50,18.03,1.12],0.10,lightStone,stone,7);
+      face.beam([figureX,18.42,0.93],[figureX+side*0.35,18.66,0.90],0.09,lightStone,stone,7);
+      for(const fold of [-1,0,1])face.beam([figureX+fold*.09,18.15,1.21],
+        [figureX+fold*.20,17.56,1.29],0.027,shadeStone,stone,5);
       face.box(0.42,14.04,0.35,side*7.24,7.05,0.31,shadeStone);
     }
     cornice(face,11.15,17.07,1.29,0.85);
+    // The listed centre block has three-bay colonnade screens on both sides.
+    // Keep the mapped facade behind them and make the screen genuinely open.
+    const outer=archPoints(2.90,2.33,0.92,false),inner=archPoints(2.55,2.04,0.75,false);
+    const arch=[...outer.slice(1),outer[0],inner[0],...inner.slice(1).reverse()];
+    for(const side of [-1,1]){
+      for(let post=0;post<=3;post++){
+        const sx=side*(8.05+post*3.06);
+        column(face,sx,0.13,0.88,0.34,9.85,lightStone);
+        solidColumn(bush.root,sx,0.88,0.43);
+      }
+      for(let bay=0;bay<3;bay++){
+        const sx=side*(9.58+bay*3.06);
+        face.shape(arch,0.14,sx,7.62,0.96,lightStone);
+        face.box(2.65,0.11,0.25,sx,3.08,1.07,shadeStone);
+        for(let bar=-2;bar<=2;bar++)
+          face.box(0.055,2.62,0.11,sx+bar*.43,1.68,1.11,iron,metal);
+      }
+      const center=side*12.64;
+      face.box(10.35,0.38,1.38,center,10.06,0.85,lightStone);
+      face.box(10.57,0.19,1.50,center,10.35,0.85,shadeStone);
+    }
     for (const x of [-2.76,0,2.76]) {
       face.box(2.18,3.95,0.10,x,2.02,0.66,0x363f43);
       face.box(0.09,3.85,0.10,x,2.1,0.74,0x716352,metal);
@@ -383,6 +429,17 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
       }
     }
     cornice(face,16,24,0.58,0.33);
+    // The attic is recessed behind a broken pediment, as on the listed facade.
+    for(const side of [-1,1]){
+      const foot=side*7.85,peak=side*2.18;
+      const left=side<0?foot:peak,right=side<0?peak:foot;
+      face.shape([[left,0],[right,0],[peak,3.72]],0.28,0,24.03,0.34,limestone);
+      face.beam([foot,24.03,0.70],[peak,27.75,0.70],0.17,lightStone,stone,6);
+      face.box(5.70,0.18,0.42,side*5.02,24.12,0.65,lightStone);
+    }
+    face.box(4.1,2.72,0.30,0,25.51,-0.12,limestone);
+    for(const sx of [-1.17,0,1.17])opening(face,sx,24.55,0.06,0.68,1.95,0.48,
+      {border:0.10,fill:darkGlass,frame:lightStone});
     bush.finish();
   }
 

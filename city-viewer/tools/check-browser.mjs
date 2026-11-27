@@ -123,6 +123,11 @@ try {
   const courtShot = await cdp('Page.captureScreenshot', {format:'png'});
   writeFileSync(join(profile, 'court.png'), Buffer.from(courtShot.data, 'base64'));
   console.log('Court render:', court, join(profile, 'court.png'));
+  const bush = await evaluate('window.captureBushQA()');
+  assert.ok(bush.parts > 0 && bush.triangles > 1000, JSON.stringify(bush));
+  const bushShot = await cdp('Page.captureScreenshot', {format:'png'});
+  writeFileSync(join(profile, 'bush.png'), Buffer.from(bushShot.data, 'base64'));
+  console.log('Bush House render:', bush, join(profile, 'bush.png'));
   assert.deepEqual(errors, [], 'No renderer exceptions');
   console.log('Browser regression passed. Screenshot:', join(profile, 'bridge.png'));
 } finally {
