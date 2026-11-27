@@ -17,6 +17,35 @@ npm --prefix desktop ci
 npm --prefix desktop run build:win
 ```
 
+### Test in the browser, then package
+
+The web and desktop editions share the same game source. Keep `city-viewer`:
+the EXE build copies it and bundles Electron and the rendering libraries.
+Use Node.js 22 or later and install the pinned desktop dependencies once with
+`npm --prefix desktop ci`. For normal development run:
+
+```sh
+npm test
+npm run test:browser
+```
+
+The browser check uses installed Edge, Chrome or Chromium, an isolated temporary
+profile and a loopback server with the local Three.js dependency. Set `CITY_BROWSER`
+to the browser executable path if automatic detection fails. It tests the actual
+Waterloo scene: automatic cruise, a real W key event followed by more than 80 m of
+driving past the finish, three vehicle sizes entering and leaving both ends, bridge
+collisions, ghost-road fading and reversing away from a blocked exit. Physics steps
+use a fixed timestep so rendering speed does not determine the driving-test timeout.
+It saves a rendered screenshot in the printed temporary profile directory. This
+focused regression does not replace manual checks of all modes, phones or controls.
+
+After the checks pass, run `npm --prefix desktop run build:win` once for the release.
+Desktop-specific changes also need a short check of that EXE's startup, bundled
+offline assets, saved-game persistence, mouse capture and shutdown. A browser pass
+alone cannot verify these Electron features. Restricted execution environments may
+still request permission to start a browser or access its local test service; using
+the web workflow reduces repeated game-EXE launches without changing permissions.
+
 On Windows, double-click `start-game.cmd` in the repository root to start the server and open the game automatically. Keep its console window open while playing. Opening `index.html` directly with a `file://` address cannot run the game's ES modules; that page shows launcher instructions instead of a loading bar.
 
 The opening cover stays visible while the shared map loads. Once it is ready, the main menu offers **Street Missions** and **Sightseeing**. Choosing a mode starts its population and player systems using the already loaded map. Street Missions opens at the Strand car and includes deliveries, police pursuits, time travel and local split screen. Sightseeing opens in Orbit mode and includes Walk, Fly and traffic driving, including bicycles.

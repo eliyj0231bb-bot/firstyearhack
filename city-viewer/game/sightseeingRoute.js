@@ -152,9 +152,10 @@ function raiseAboveRoofs(samples, distances, roofAt) {
   return raised;
 }
 
-export function buildTourRoute(waypoints, groundAt, roofAt) {
+export function buildTourRoute(waypoints, groundAt, roofAt, floorAt) {
   if (!validRoutePoints(waypoints) || waypoints.length < 2) throw new Error('routeNeedPoints');
   const points = waypoints.map(p => p.slice());
+  if(floorAt)for(const point of points)point[1]=Math.max(point[1],floorAt(point[0],point[2]));
   for (const endpoint of [points[0], points.at(-1)]) endpoint[1] = groundAt(endpoint[0], endpoint[2]);
   let planLength = 0;
   for (let i = 1; i < points.length; i++) {
@@ -164,6 +165,9 @@ export function buildTourRoute(waypoints, groundAt, roofAt) {
   }
   if (planLength > MAX_LENGTH) throw new Error('routeTooLong');
   const samples = smoothSamples(points);
+  // Previously saved ground waypoints remain usable when an actual bridge
+  // deck is raised; the road cannot dip through its supporting surface.
+  if(floorAt)for(const point of samples)point[1]=Math.max(point[1],floorAt(point[0],point[2]));
   const lengths = [0];
   for (let i = 1; i < samples.length; i++) lengths.push(lengths.at(-1) + distanceXZ(samples[i - 1], samples[i]));
   const raisedForRoofs = raiseAboveRoofs(samples, lengths, roofAt);
@@ -250,7 +254,15 @@ export function stepTourDrive(state, dt, input, spec, canLeaveSide) {
   const nextDistance = state.distance + forward * dt;
   state.distance = clamp(nextDistance, 0, route.length);
   const end = forward < 0 && nextDistance <= 0 ? 'start' : forward > 0 && nextDistance >= route.length ? 'finish' : null;
-  if (end && !state.automatic) return { wall: 0, finished: false, exit: end };
+  if (end && !state.automatic) {
+    // Keep route control while obstructed, so reverse and steering still work.
+    // Releasing an overlapping pose would make the ordinary sweep reject every move.
+    if (canLeaveSide && !canLeaveSide(state,state.offset)) {
+      state.speed = 0;
+      return { wall: 0, finished: false, blockedExit: true };
+    }
+    return { wall: 0, finished: false, exit: end };
+  }
   let wall = 0;
   if (!state.automatic) {
     const nextOffset = state.offset - Math.sin(state.heading) * state.speed * direction * dt;

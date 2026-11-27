@@ -4,6 +4,7 @@
   "scripts": {
     "start": "node city-viewer/serve.js",
     "dev": "npm start",
-    "test": "node --test city-viewer/tools/test-*.js"
+    "test": "node --test city-viewer/tools/test-*.js",
+    "test:browser": "node city-viewer/tools/check-browser.mjs"
   }
 }

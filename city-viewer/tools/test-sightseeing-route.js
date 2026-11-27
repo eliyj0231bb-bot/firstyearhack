@@ -133,3 +133,31 @@ test('automatic cruise follows the track and stops at the endpoint or when the d
   assert.equal(returning.speed, 0);
   assert.equal(result.finished, true);
 });
+
+test('an obstructed route exit retains control so the driver can reverse and retry', async () => {
+  const { buildTourRoute, createTourDrive, stepTourDrive } = await import('../game/sightseeingRoute.js');
+  const route=buildTourRoute([[0,0,0],[0,0,80]],ground);
+  for(const direction of [1,-1]){
+    const state=createTourDrive(route,direction>0?79.9:.1,0,direction);
+    state.speed=8;
+    const blocked=stepTourDrive(state,.05,{...manual,forward:true},car,()=>false);
+    assert.equal(blocked.exit,undefined);
+    assert.equal(blocked.blockedExit,true);
+    assert.equal(state.speed,0);
+    const endpoint=state.distance;
+    for(let i=0;i<60;i++)stepTourDrive(state,1/60,{...manual,reverse:true},car,()=>false);
+    assert.ok((endpoint-state.distance)*direction>1);
+    state.distance=direction>0?79.9:.1;state.speed=8;
+    assert.equal(stepTourDrive(state,.05,manual,car,()=>true).exit,direction>0?'finish':'start');
+  }
+});
+
+test('old ground waypoints adapt to an elevated bridge without dipping below the deck', async () => {
+  const {buildTourRoute}=await import('../game/sightseeingRoute.js');
+  const saved=[[0,0,0],[0,.1,20],[0,32,80],[0,.1,160],[0,0,180]];
+  const original=JSON.stringify(saved);
+  const route=buildTourRoute(saved,()=>8.5,undefined,()=>8.5);
+  assert.ok(route.samples.every(point=>point[1]>=8.5));
+  assert.equal(route.points[1][1],8.5);
+  assert.equal(JSON.stringify(saved),original);
+});

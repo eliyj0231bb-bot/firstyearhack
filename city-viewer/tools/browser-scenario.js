@@ -1,0 +1,114 @@
+// Served only by check-browser.mjs inside the game's module scope.
+window.prepareCruiseCheck = () => {
+  document.getElementById('tour-example').click();
+  document.getElementById('tour-generate').click();
+  if (!tourPlan) throw Error('Example route did not generate');
+  setLifeVisibility(false);
+  startTourDrive({points:tourPlan.points}, 'car');
+  tourDrive.automatic=true;
+  let frames=0;
+  while(tourDrive.automatic && frames++<12000) updateDrive(1/60);
+  return {finished:tourDrive.distance===tourDrive.route.length&&!tourDrive.automatic,
+    speed:tourDrive.speed,frames};
+};
+window.checkDriveBeyondFinish = () => {
+  const start={x:DRIVE.x,z:DRIVE.z},keyReceived=key('KeyW');
+  let frames=0,distance=0;
+  while(distance<=80 && frames++<3600){
+    updateDrive(1/60);
+    distance=Math.hypot(DRIVE.x-start.x,DRIVE.z-start.z);
+  }
+  const ahead={x:DRIVE.x+Math.sin(DRIVE.yaw)*.1,z:DRIVE.z+Math.cos(DRIVE.yaw)*.1,yaw:DRIVE.yaw};
+  const box=actorBox(DRIVE.kind,ahead),walls=[],circles=[];
+  for(let i=0;i<SEGS.n;i+=4)if(driveGround(ahead.x,ahead.z)<=SEG_TOP[i/4]+.15&&CityTraffic.wallOverlap(box,...Array.from(SEGS.a.slice(i,i+4))))walls.push(Array.from(SEGS.a.slice(i,i+4)));
+  for(const cell of CIRC_HASH.values())for(let i=0;i<cell.length;i+=3)if(CityTraffic.circleOverlap(box,...cell.slice(i,i+3)))circles.push(cell.slice(i,i+3));
+  const traffic=vehicleSpace.hit(box,DRIVE);
+  const edge={x:19.34698635819666,z:475.1368746700485};
+  const rasterFringe={mask:MB[pix(edge.x,edge.z)],blocked:isBld(edge.x,edge.z),
+    footprints:bridgeBuildings.filter(b=>pointInRing(edge.x,edge.z,b.ring)).length};
+  return {keyReceived,exited:!tourDrive,distance,frames,speed:Math.hypot(DRIVE.vx,DRIVE.vz),
+    ground:DRIVE.ground,building:isBld(DRIVE.x,DRIVE.z),start,ahead,walls,circles,
+    rasterFringe,traffic:traffic?{kind:traffic.k,x:traffic.px,z:traffic.pz}:null};
+};
+window.checkTourFlow = () => {
+  kbSource.reset();
+  const click=id=>document.getElementById(id).click();
+  click('tour-example');click('tour-generate');
+  if(!tourPlan)throw Error(document.getElementById('tour-editor-status').textContent);
+  const route=tourPlan, surface=tourDeck.userData.deckMaterials[0];
+  const ghost=surface.opacity;
+  const guideCount=tourDeck.getObjectByName('Sightseeing ground guide')?.children[0].count || 0;
+  const start=sampleTourRoute(route,0);
+  setLifeVisibility(false);setMode('drive','estate',start);
+  const dt=1/60;
+  const runs=[];
+  for (const kind of ['car','estate','bus']) for (const direction of [1,-1]) {
+    const nearEnd=sampleTourRoute(route,direction>0?0:route.length);
+    const farEnd=sampleTourRoute(route,direction>0?route.length:0);
+    const yaw=nearEnd.yaw+(direction<0?Math.PI:0);
+    const fx=Math.sin(yaw),fz=Math.cos(yaw);
+    releaseDrive();
+    mount(kind,{x:nearEnd.x-fx*8,z:nearEnd.z-fz*8,yaw},null);
+    DRIVE.vx=fx*4;DRIVE.vz=fz*4;
+    kbSource.keys.KeyW=true;
+    let maxHop=0, prev=DRIVE.group.position.clone();
+    const step=()=>{
+      updateDrive(dt);updateTourVisibility(dt);
+      maxHop=Math.max(maxHop,DRIVE.group.position.distanceTo(prev));prev.copy(DRIVE.group.position);
+    };
+    for(let i=0;i<260&&(!tourDrive||Math.abs(tourDrive.distance-(direction>0?0:route.length))<5);i++)step();
+    if(!tourDrive){runs.push({direction,joined:false,pose:[DRIVE.x,DRIVE.z],nearEnd});break;}
+    const joined=tourDrive.direction===direction&&tourDrive.speed>4&&DRIVE.kind===kind&&!pauseMenu.open;
+    const near=surface.opacity;
+    tourDrive.distance=direction>0?route.length-0.4:0.4;
+    tourDrive.speed=8;tourDrive.heading=0;tourDrive.offset=0;tourDrive.entry=null;
+    applyTourPose(0,true);
+    prev.copy(DRIVE.group.position);
+    for(let i=0;i<25;i++)step();
+    const tangent=farEnd.yaw+(direction<0?Math.PI:0);
+    const travelled=(DRIVE.x-farEnd.x)*Math.sin(tangent)+(DRIVE.z-farEnd.z)*Math.cos(tangent);
+    const exited=!tourDrive&&mode==='drive'&&DRIVE.kind===kind&&Math.hypot(DRIVE.vx,DRIVE.vz)>4&&travelled>2;
+    runs.push({kind,direction,joined,exited,travelled,maxHop,near});
+    if(!exited)break;
+  }
+  kbSource.reset();
+  const beforeFade=surface.opacity;
+  const parkedPose={x:DRIVE.x,z:DRIVE.z};
+  DRIVE.x+=1000;DRIVE.z+=1000;
+  for(let i=0;i<100;i++)updateTourVisibility(dt);
+  const afterFade=surface.opacity;
+  Object.assign(DRIVE,parkedPose,{vx:0,vz:0});
+  let bridgeSamples=0;
+  for(const road of ROADS.filter(r=>(r.bridge||r.raisedBridge)&&r.kind==='car'&&r.name==='Waterloo Bridge')){
+    const {P,T}=densify(road.pts,3);
+    for(let i=0;i<P.length;i++){
+      const [x,z]=P[i];if(z<340||z>710)continue;
+      if(staticVehicleBlocked(actorBox('car',{x,z,yaw:Math.atan2(T[i][0],T[i][1])}))){
+        const box=actorBox('car',{x,z,yaw:Math.atan2(T[i][0],T[i][1])}),hits=[];
+        for(let j=0;j<SEGS.n;j+=4)if(CityTraffic.wallOverlap(box,...Array.from(SEGS.a.slice(j,j+4))))hits.push({index:j/4,segment:Array.from(SEGS.a.slice(j,j+4))});
+        const circles=[];for(const cell of CIRC_HASH.values())for(let j=0;j<cell.length;j+=3)if(CityTraffic.circleOverlap(box,cell[j],cell[j+1],cell[j+2]))circles.push(cell.slice(j,j+3));
+        throw Error(JSON.stringify({x,z,road:{pts:road.pts,w:road.w},building:isBld(x,z),water:isWater(x,z),hits,circles,runs}));
+      }
+      bridgeSamples++;
+    }
+  }
+  if(bridgeSamples<60)throw Error('Insufficient bridge samples');
+  startTourDrive({points:route.points,distance:route.length},'car');
+  const end=sampleTourRoute(route,route.length),rx=Math.cos(end.yaw),rz=-Math.sin(end.yaw);
+  addSegment(end.x-rx*2,end.z-rz*2,end.x+rx*2,end.z+rz*2);
+  kbSource.keys.KeyW=true;updateDrive(.05);kbSource.reset();
+  const blockedExit=!!tourDrive&&tourDrive.speed===0&&tourDriveStatus===i18n('tourExitBlocked');
+  kbSource.keys.KeyS=true;
+  for(let i=0;i<90;i++)updateDrive(1/60);
+  kbSource.reset();
+  const canReverse=!!tourDrive&&route.length-tourDrive.distance>2;
+  if(!blockedExit||!canReverse)throw Error('Blocked exit failed to retain reverse control');
+  window.captureBridgeQA=()=>{
+    tourDrive=null;releaseDrive();setMode('orbit');inMainMenu=true;
+    camera.position.set(-5.5,13.8,436.1);camera.lookAt(18,9.5,480);hours=14;setLook('london');
+    document.getElementById('ui').hidden=true;labelRenderer.domElement.style.display='none';renderScene(0);
+    return {triangles:scene.getObjectByName('Bridge outer parapets').geometry.index.count/3,bridgeSamples,blockedExit,canReverse};
+  };
+  return {ghost,beforeFade,afterFade,guideCount,runs,bridgeSamples,blockedExit,canReverse,vehicle:DRIVE.kind,pointCount:route.points.length,
+    highTransparency:surface.transparent&&!surface.depthWrite&&surface.opacity<0.24,dialogGone:!document.getElementById('tour-entry')};
+};
