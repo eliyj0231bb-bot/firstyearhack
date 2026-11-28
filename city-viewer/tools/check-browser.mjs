@@ -144,6 +144,8 @@ try {
   assert.ok(passage.present && passage.center.every(p=>!p.building&&!p.pedHit&&!p.carBlocked)
     && passage.flanks.every(p=>p.building) && passage.piers.every(p=>p.pedHit)
     && passage.arches.every(p=>!p.building&&!p.pedHit&&!p.carBlocked)
+    && passage.aisles.every(p=>!p.building&&!p.carBlocked)
+    && passage.innerColumns.every(p=>p.blocked)
     && passage.drive.end.depth<-24 && passage.drive.maxLateral<1.5, JSON.stringify(passage));
   console.log('Somerset passage:', passage);
   const interior = await evaluate('window.captureSomersetInteriorQA()');

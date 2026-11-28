@@ -111,6 +111,24 @@ window.checkSomersetPassage = () => {
     return {side,building:isBld(x,z),pedHit:collideCircle(x,z,0.32,{}).hit,
       carBlocked:staticVehicleBlocked(actorBox('car',{x,z,yaw:inwardYaw}))};
   });
+  const aisles=[];
+  for(const depth of [-5,-11]){
+    const t=Math.max(0,Math.min(1,(-depth-3.6)/16.5));
+    const left=-9.05+3.6*t,right=9.05-5.75*t,width=(right-left)/3;
+    for(let lane=0;lane<3;lane++){
+      const [x,z]=passage.world(left+(lane+0.5)*width,depth);
+      aisles.push({depth,lane,building:isBld(x,z),
+        carBlocked:staticVehicleBlocked(actorBox('car',{x,z,yaw:inwardYaw}))});
+    }
+  }
+  const innerColumns=[-4.2,-10].flatMap(depth=>{
+    const t=Math.max(0,Math.min(1,(-depth-3.6)/16.5));
+    const left=-9.05+3.6*t,right=9.05-5.75*t,width=(right-left)/3;
+    return [1,2].map(row=>{
+      const [x,z]=passage.world(left+row*width,depth-0.30);
+      return {depth,row,blocked:collideCircle(x,z,0.20,{}).hit};
+    });
+  });
   const [startX,startZ]=passage.world(0,3.5);
   releaseDrive();mount('car',{x:startX,z:startZ,yaw:inwardYaw},null);
   kbSource.reset();kbSource.keys.KeyW=true;
@@ -127,7 +145,7 @@ window.checkSomersetPassage = () => {
   kbSource.reset();
   const drive={frames,end:local(),maxLateral,speed:Math.hypot(DRIVE.vx,DRIVE.vz)};
   releaseDrive();DRIVE.group.visible=false;
-  return {present:true,center,flanks,piers,arches,drive};
+  return {present:true,center,flanks,piers,arches,aisles,innerColumns,drive};
 };
 window.captureSomersetInteriorQA = () => {
   const [x,z]=landmarks.somersetPassage.world(0,-11);

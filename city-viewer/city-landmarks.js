@@ -578,7 +578,69 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
     }
     archWall(8.8,8.16,6.3,7.4,2.44,-1.1,-22.55);
     face.box(8.8,11.2,0.56,-1.1,13.72,-22.55,lightStone);
-    face.box(17.8,0.32,22.9,0,7.98,-10.8,shadeStone);
+    // Three barrel-vaulted aisles follow the tapered footprint of the north wing.
+    // The masonry map roof remains above them; these are the visible soffits.
+    const vestibuleSpan=z=>{
+      const t=Math.max(0,Math.min(1,(-z-3.6)/16.5));
+      return {left:-9.05+3.6*t,right:9.05-5.75*t};
+    };
+    const vaultPoint=(aisle,u,z,drop=0)=>{
+      const {left,right}=vestibuleSpan(z),width=(right-left)/3;
+      const x=left+(aisle+(u+1)/2)*width;
+      const arch=Math.sqrt(Math.max(0,1-u*u));
+      return [x,6.45+1.60*arch-drop,z];
+    };
+    const vaultPatch=(aisle,u0,u1,z0,z1,drop,color)=>{
+      const positions=[];
+      const steps=4;
+      for(let i=0;i<steps;i++){
+        const u=u0+(u1-u0)*i/steps,v=u0+(u1-u0)*(i+1)/steps;
+        const a=vaultPoint(aisle,u,z0,drop),b=vaultPoint(aisle,v,z0,drop);
+        const c=vaultPoint(aisle,u,z1,drop),d=vaultPoint(aisle,v,z1,drop);
+        positions.push(...a,...c,...b,...b,...c,...d);
+      }
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      geo.computeVertexNormals();face.mesh(geo,color);
+    };
+    for(let aisle=0;aisle<3;aisle++){
+      for(let z=0;z>-22;z-=2.75){
+        const end=Math.max(-22,z-2.75);
+        for(let band=0;band<8;band++){
+          const u0=-1+band*0.25,u1=u0+0.25;
+          vaultPatch(aisle,u0,u1,z,end,0,lightStone);
+          if(band>0&&band<7&&end-z<-1)
+            vaultPatch(aisle,u0+0.035,u1-0.035,z-0.22,end+0.22,0.026,shadeStone);
+        }
+      }
+      for(let z=0;z>=-22;z-=2.75){
+        for(let band=0;band<16;band++){
+          const a=vaultPoint(aisle,-1+band/8,z,0.075);
+          const b=vaultPoint(aisle,-1+(band+1)/8,z,0.075);
+          face.beam(a,b,0.075,lightStone,stone,5);
+        }
+      }
+    }
+    // Paired columns mark the four longitudinal support rows. The outer rows
+    // meet the side walls, while the two inner rows leave a clear central aisle.
+    for(const z of [-4.2,-10.0]){
+      const {left,right}=vestibuleSpan(z),width=(right-left)/3;
+      for(let row=0;row<=3;row++){
+        const x=left+row*width;
+        for(const offset of [-0.30,0.30]){
+          const cz=z+offset;
+          column(face,x,0,cz,0.22,6.40,lightStone);
+          const r=0.33;
+          for(let side=0;side<8;side++){
+            const a=world(x+r*Math.cos(side*Math.PI/4),cz+r*Math.sin(side*Math.PI/4));
+            const b=world(x+r*Math.cos((side+1)*Math.PI/4),cz+r*Math.sin((side+1)*Math.PI/4));
+            addSegment(...a,...b,6.40);
+          }
+          addSegment(...world(x-r,cz),...world(x+r,cz),6.40);
+          addSegment(...world(x,cz-r),...world(x,cz+r),6.40);
+        }
+      }
+    }
     face.box(20.6,0.34,1.21,0,8.08,0.43,lightStone);
     for(const sx of [-9.58,-3.2,3.2,9.58]){
       column(face,sx,8.36,0.98,0.44,11.36,lightStone);
