@@ -89,6 +89,57 @@ window.captureSomersetQA = (view=0) => {
     camera:camera.position.toArray(),parts:entrance?.children.length??0,
     triangles:entrance?.children.reduce((n,m)=>n+(m.geometry?.index?.count??m.geometry?.attributes?.position?.count??0)/3,0)??0};
 };
+window.checkSomersetPassage = () => {
+  const passage=landmarks.somersetPassage;
+  if(!passage)return {present:false};
+  const inwardYaw=-2.79+Math.PI;
+  const center=[2,0,-2,-5,-10,-15,-20,-22,-24].map(depth=>{
+    const [x,z]=passage.world(0,depth);
+    return {depth,building:isBld(x,z),pedHit:collideCircle(x,z,0.32,{}).hit,
+      carBlocked:staticVehicleBlocked(actorBox('car',{x,z,yaw:inwardYaw}))};
+  });
+  const flanks=[-10,10].map(side=>{
+    const [x,z]=passage.world(side,-10);
+    return {side,building:isBld(x,z)};
+  });
+  const piers=[-3.2,3.2].map(side=>{
+    const [x,z]=passage.world(side,0.3);
+    return {side,pedHit:collideCircle(x,z,0.32,{}).hit};
+  });
+  const arches=[-6.38,0,6.38].map(side=>{
+    const [x,z]=passage.world(side,-1);
+    return {side,building:isBld(x,z),pedHit:collideCircle(x,z,0.32,{}).hit,
+      carBlocked:staticVehicleBlocked(actorBox('car',{x,z,yaw:inwardYaw}))};
+  });
+  const [startX,startZ]=passage.world(0,3.5);
+  releaseDrive();mount('car',{x:startX,z:startZ,yaw:inwardYaw},null);
+  kbSource.reset();kbSource.keys.KeyW=true;
+  const local=()=>{
+    const dx=DRIVE.x+104.7,dz=DRIVE.z+33.9;
+    return {side:Math.cos(-2.79)*dx-Math.sin(-2.79)*dz,
+      depth:Math.sin(-2.79)*dx+Math.cos(-2.79)*dz};
+  };
+  let frames=0,maxLateral=0;
+  while(frames++<720&&local().depth>-24){
+    updateDrive(1/60);
+    maxLateral=Math.max(maxLateral,Math.abs(local().side));
+  }
+  kbSource.reset();
+  const drive={frames,end:local(),maxLateral,speed:Math.hypot(DRIVE.vx,DRIVE.vz)};
+  releaseDrive();DRIVE.group.visible=false;
+  return {present:true,center,flanks,piers,arches,drive};
+};
+window.captureSomersetInteriorQA = () => {
+  const [x,z]=landmarks.somersetPassage.world(0,-11);
+  const yaw=-2.79+Math.PI;
+  releaseDrive();mount('car',{x,z,yaw},null);
+  DRIVE.camMode=0;
+  updateSightseeingCamera(1/60,CARS.car,0);
+  document.getElementById('ui').hidden=true;
+  labelRenderer.domElement.style.display='none';renderScene(0);
+  return {building:isBld(x,z),carBlocked:staticVehicleBlocked(actorBox('car',{x,z,yaw})),
+    camera:camera.position.toArray()};
+};
 window.checkTourFlow = () => {
   kbSource.reset();
   const click=id=>document.getElementById(id).click();

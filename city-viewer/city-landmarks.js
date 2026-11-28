@@ -27,7 +27,7 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
   const windows = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.35, emissive: 0xe1b883, emissiveIntensity: 0});
   const clockFaces = [], omitted = new Set(), styles = new Map();
   const clockHands = [];
-  let fountain, towerFootprint;
+  let fountain, towerFootprint, somersetPassage;
 
   const limestone = 0xc7bba5, lightStone = 0xd6cbb7, shadeStone = 0x9e9280;
   const towerStone = 0xb8a582, towerTrim = 0xccb590, lead = 0x41494c, gold = 0xaa8a47;
@@ -496,16 +496,70 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
     // The Strand block is a separate, unnamed footprint in the map data.
     const north=buildings.find(b=>!names[b.n]&&b.ring.length>35&&contains(-104,-20,b.ring));
     if(!north)return;
+    const anchorX=-104.7,anchorZ=-33.9,yaw=-2.79;
+    const world=(x,z)=>{
+      const c=Math.cos(yaw),s=Math.sin(yaw);
+      return [anchorX+c*x+s*z,anchorZ-s*x+c*z];
+    };
+    const edgeNear=(x,z,minLength)=>{
+      const [px,pz]=world(x,z);
+      let best=-1,distance=2;
+      for(let i=0;i<north.ring.length;i++){
+        const a=north.ring[i],b=north.ring[(i+1)%north.ring.length];
+        const vx=b[0]-a[0],vz=b[1]-a[1],length=Math.hypot(vx,vz);
+        if(length<minLength)continue;
+        const t=Math.max(0,Math.min(1,((px-a[0])*vx+(pz-a[1])*vz)/(length*length)));
+        const d=Math.hypot(px-a[0]-vx*t,pz-a[1]-vz*t);
+        if(d<distance){distance=d;best=i;}
+      }
+      return best;
+    };
+    const frontEdge=edgeNear(0,-2.7,14),backEdge=edgeNear(-1.1,-22,7);
+    if(frontEdge<0||backEdge<0||frontEdge===backEdge)return;
     styles.set(north,'somerset');
-    const portico=model('Somerset House · Strand entrance',-104.7,-33.9,-2.79);
+    const portico=model('Somerset House · Strand entrance',anchorX,anchorZ,yaw);
     const face=portico.frame();
-    face.box(20.2,20.65,0.55,0,10.325,0.05,lightStone);
+    const localPath=[[-9.05,2.7],[9.05,2.7],[9.05,-3.6],[3.3,-20.1],
+      [3.3,-23.7],[-5.45,-23.7],[-5.45,-20.1],[-9.05,-3.6]];
+    somersetPassage={building:north,frontEdge,backEdge,
+      ring:localPath.map(([x,z])=>world(x,z)),world};
+    // Preserve actual masonry piers and tunnel sides as collision surfaces.
+    for(const sx of [-9.58,-3.2,3.2,9.58]){
+      const pier=[[sx-0.63,-0.18],[sx+0.63,-0.18],
+        [sx+0.63,0.78],[sx-0.63,0.78]];
+      for(let i=0;i<4;i++){
+        const a=world(...pier[i]),b=world(...pier[(i+1)%4]);
+        addSegment(...a,...b,7.65);
+      }
+      addSegment(...world(...pier[0]),...world(...pier[2]),7.65);
+      addSegment(...world(...pier[1]),...world(...pier[3]),7.65);
+    }
+    for(const side of [-1,1]){
+      const run=side<0?[[-9.05,-2.6],[-9.05,-3.6],[-5.45,-20.1],[-5.45,-22.1]]:
+        [[9.05,-2.6],[9.05,-3.6],[3.3,-20.1],[3.3,-22.1]];
+      for(let i=0;i<run.length-1;i++){
+        const a=run[i],b=run[i+1],wa=world(...a),wb=world(...b);
+        addSegment(...wa,...wb,7.65);
+        const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+        const wall=portico.frame((a[0]+b[0])/2,(a[1]+b[1])/2,-Math.atan2(dz,dx));
+        wall.box(length,7.65,0.32,0,3.825,0,limestone);
+        wall.box(length,0.17,0.50,0,7.56,0,lightStone);
+      }
+    }
+    face.box(20.2,12.55,0.55,0,14.375,0.05,lightStone);
+    const archWall=(width,height,openWidth,openHeight,rise,x,z)=>{
+      const shape=new THREE.Shape();
+      shape.moveTo(-width/2,0);shape.lineTo(width/2,0);
+      shape.lineTo(width/2,height);shape.lineTo(-width/2,height);shape.closePath();
+      const hole=new THREE.Path();
+      archPoints(openWidth,openHeight,rise,false).reverse().forEach(([px,py],i)=>
+        i?hole.lineTo(px,py):hole.moveTo(px,py));
+      hole.closePath();shape.holes.push(hole);
+      face.mesh(new THREE.ExtrudeGeometry(shape,{depth:0.58,bevelEnabled:false})
+        .translate(x,0,z),lightStone);
+    };
     for(const sx of [-6.38,0,6.38]){
-      opening(face,sx,0.06,0.45,5.25,7.36,2.48,
-        {border:0.31,frame:lightStone,fill:0x555956});
-      // The inner shadow, keystone and voussoirs make the three carriage
-      // arches legible against the existing mapped wall behind this facade.
-      face.box(4.55,0.14,0.19,sx,0.16,0.71,shadeStone);
+      archWall(6.38,8.12,5.25,7.36,2.48,sx,0.05);
       face.box(0.57,0.57,0.25,sx,7.32,0.74,lightStone);
       for(const side of [-1,1]){
         face.box(0.14,4.9,0.27,sx+side*2.82,2.47,0.68,shadeStone);
@@ -522,6 +576,9 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
       face.mesh(new THREE.TorusGeometry(0.64,0.095,6,20)
         .translate(sx,22.34,0.70),lightStone);
     }
+    archWall(8.8,8.16,6.3,7.4,2.44,-1.1,-22.55);
+    face.box(8.8,11.2,0.56,-1.1,13.72,-22.55,lightStone);
+    face.box(17.8,0.32,22.9,0,7.98,-10.8,shadeStone);
     face.box(20.6,0.34,1.21,0,8.08,0.43,lightStone);
     for(const sx of [-9.58,-3.2,3.2,9.58]){
       column(face,sx,8.36,0.98,0.44,11.36,lightStone);
@@ -783,5 +840,5 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
     });
     jets.instanceMatrix.needsUpdate=true;
   }
-  return {group,omitted,styles,towerFootprint,coversPedestrianWay,update};
+  return {group,omitted,styles,towerFootprint,somersetPassage,coversPedestrianWay,update};
 }

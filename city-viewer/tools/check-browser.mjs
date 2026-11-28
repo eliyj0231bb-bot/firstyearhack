@@ -140,6 +140,17 @@ try {
     writeFileSync(join(profile, `somerset-${view}.png`), Buffer.from(somersetShot.data, 'base64'));
     console.log('Somerset House render:', somerset, join(profile, `somerset-${view}.png`));
   }
+  const passage = await evaluate('window.checkSomersetPassage()');
+  assert.ok(passage.present && passage.center.every(p=>!p.building&&!p.pedHit&&!p.carBlocked)
+    && passage.flanks.every(p=>p.building) && passage.piers.every(p=>p.pedHit)
+    && passage.arches.every(p=>!p.building&&!p.pedHit&&!p.carBlocked)
+    && passage.drive.end.depth<-24 && passage.drive.maxLateral<1.5, JSON.stringify(passage));
+  console.log('Somerset passage:', passage);
+  const interior = await evaluate('window.captureSomersetInteriorQA()');
+  assert.ok(!interior.building&&!interior.carBlocked, JSON.stringify(interior));
+  const interiorShot = await cdp('Page.captureScreenshot', {format:'png'});
+  writeFileSync(join(profile, 'somerset-interior.png'), Buffer.from(interiorShot.data, 'base64'));
+  console.log('Somerset interior:', interior, join(profile, 'somerset-interior.png'));
   assert.deepEqual(errors, [], 'No renderer exceptions');
   console.log('Browser regression passed. Screenshot:', join(profile, 'bridge.png'));
 } finally {

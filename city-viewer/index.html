@@ -608,6 +608,17 @@ function buildMasks(){
   g.fillStyle='#000';for(const gr of GREEN)if(gr.k==='pier'){g.beginPath();ringPath(g,gr.ring);g.fill();}
   WW=chan(g,0);
 }
+function clearBuildingPassage({ring,building}){
+  const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]);
+  const ix0=Math.max(0,Math.floor((Math.min(...xs)+RH)/RC));
+  const ix1=Math.min(RS-1,Math.ceil((Math.max(...xs)+RH)/RC));
+  const iz0=Math.max(0,Math.floor((Math.min(...zs)+RH)/RC));
+  const iz1=Math.min(RS-1,Math.ceil((Math.max(...zs)+RH)/RC));
+  for(let iz=iz0;iz<=iz1;iz++)for(let ix=ix0;ix<=ix1;ix++){
+    const x=(ix+0.5)*RC-RH,z=(iz+0.5)*RC-RH;
+    if(pointInRing(x,z,ring)&&pointInRing(x,z,building.ring))MB[iz*RS+ix]=0;
+  }
+}
 
 /* =========================================================
    程序化纹理
@@ -1303,7 +1314,7 @@ function buildBuildings(){
     const procRing=(r,isHole)=>{const s=signedArea(r)>0?1:-1;for(let i=0;i<r.length;i++){const a=r[i],c=r[(i+1)%r.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;
       let nx,nz;if((s>0)!==isHole){nx=dz/L;nz=-dx/L;}else{nx=-dz/L;nz=dx/L;}const mx=(a[0]+c[0])/2,mz=(a[1]+c[1])/2;
       let et=0,cls=0;if(!isHole&&!b.sky){if(minH<1&&isBld(mx+nx*1.6,mz+nz*1.6)&&isBld(mx+nx*1.6+dx/L*Math.min(1,L/3),mz+nz*1.6+dz/L*Math.min(1,L/3)))et=2;else for(const k of [2.5,5,9,14]){const c2=roadCls(mx+nx*k,mz+nz*k);if(c2>0){et=1;cls=c2;break;}}}
-      if(et===1)maxCls=Math.max(maxCls,cls);edges.push({a,c,L,nx,nz,et,cls,isHole});}};
+      if(et===1)maxCls=Math.max(maxCls,cls);edges.push({a,c,L,nx,nz,et,cls,isHole,edgeIndex:i});}};
     procRing(ring,false);for(const hh of b.holes)procRing(hh,true);
     const shopP=b.s?0.95:['retail','commercial'].includes(type)?0.85:(maxCls>=170||maxCls===60)?(st===2||st===3?0.5:0.72):maxCls>=110?0.16:0.04;
     const isShop=!landmarkStyle&&minH<1&&minH>-1&&!b.sky&&st!==7&&h3*0.97+h*0.03<shopP&&type!=='church';
@@ -1312,7 +1323,11 @@ function buildBuildings(){
     const vari=Math.floor(h2*199);const seed=Math.floor(h*65535);
     const variant=landmarkStyle?0:facadeVariant(b,type,st,H,h3);
     const flatPara=roofKind==='flat'&&!b.sky&&type!=='roof'&&!onWater;const paraVari=flatPara?vari:220;
-    for(const e of edges){if(minH<2.5&&!b.sky)addSegment(e.a[0],e.a[1],e.c[0],e.c[1],b.tourHeight);const nb=Math.max(0,Math.floor((e.L-0.9)/S.b));const span=nb*S.b;const margin=(e.L-span)/2;
+    for(const e of edges){
+      const passage=landmarks.somersetPassage;
+      if(passage&&b===passage.building&&!e.isHole&&
+        (e.edgeIndex===passage.frontEdge||e.edgeIndex===passage.backEdge))continue;
+      if(minH<2.5&&!b.sky)addSegment(e.a[0],e.a[1],e.c[0],e.c[1],b.tourHeight);const nb=Math.max(0,Math.floor((e.L-0.9)/S.b));const span=nb*S.b;const margin=(e.L-span)/2;
       const gt=e.et===1?(isShop?1:isResid?2:0):0;const F=[Math.round(flH*100),Math.round(S.b*100),Math.round(span*10),seed];
       const facadeFlags=e.et+gt*4+(landmarkStyle==='courts'?16:0)+variant*32;
       const G=[Math.round(wallTop*10),Math.round((minH>0.5?0:gH)*10),facadeFlags,paraVari];
@@ -4253,6 +4268,7 @@ async function loadMap(){
   }
   buildMasks();initRoadGrid();
   landmarks=createCityLandmarks({THREE,mergeGeometries,buildings:BLD,names:NAMES,roofs:RF,project:proj,contains:pointInRing,addCircle,addSegment,stoneSurface:surfaces.stone,stoneTile:tileMetres.stone});
+  if(landmarks.somersetPassage)clearBuildingPassage(landmarks.somersetPassage);
   scene.add(landmarks.group);
   setLoad(i18n('load2'),0.2);await nextFrame();
   buildGround();buildWater();buildRoads();buildBridges();buildRail();
