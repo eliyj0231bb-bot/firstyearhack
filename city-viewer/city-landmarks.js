@@ -501,6 +501,10 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
       const c=Math.cos(yaw),s=Math.sin(yaw);
       return [anchorX+c*x+s*z,anchorZ-s*x+c*z];
     };
+    const local=(x,z)=>{
+      const c=Math.cos(yaw),s=Math.sin(yaw),dx=x-anchorX,dz=z-anchorZ;
+      return [c*dx-s*dz,s*dx+c*dz];
+    };
     const edgeNear=(x,z,minLength)=>{
       const [px,pz]=world(x,z);
       let best=-1,distance=2;
@@ -517,6 +521,12 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
     const frontEdge=edgeNear(0,-2.7,14),backEdge=edgeNear(-1.1,-22,7);
     if(frontEdge<0||backEdge<0||frontEdge===backEdge)return;
     styles.set(north,'somerset');
+    // OSM divides the western three bays into two unnamed footprints.
+    const westBlocks=[-18,-30].map(x=>{
+      const [wx,wz]=world(x,-8);
+      return buildings.find(b=>!names[b.n]&&contains(wx,wz,b.ring));
+    }).filter((b,i,list)=>b&&list.indexOf(b)===i);
+    for(const block of westBlocks)styles.set(block,'somerset');
     const portico=model('Somerset House · Strand entrance',anchorX,anchorZ,yaw);
     const face=portico.frame();
     const localPath=[[-9.05,2.7],[9.05,2.7],[9.05,-3.6],[3.3,-20.1],
@@ -656,6 +666,57 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
       face.mesh(new THREE.SphereGeometry(0.35,10,7).translate(sx,25.02,0.30),lightStone);
     }
     face.shape([[-4.4,0],[4.4,0],[0,1.45]],0.30,0,23.82,0.39,lightStone);
+    // Six blind monumental arches complete the nine-bay Strand elevation.
+    // Position each bay against its own mapped wall because the wings recede
+    // and the western wing is split across separate building footprints.
+    const frontAt=x=>{
+      let front=-Infinity;
+      for(const building of [north,...westBlocks]){
+        const ring=building.ring;
+        for(let i=0;i<ring.length;i++){
+          const a=local(...ring[i]),b=local(...ring[(i+1)%ring.length]);
+          if(Math.abs(b[0]-a[0])<1e-5||x<Math.min(a[0],b[0])||x>Math.max(a[0],b[0]))continue;
+          front=Math.max(front,a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]));
+        }
+      }
+      return front;
+    };
+    let wingBayCount=0;
+    for(const center of [-25.52,-19.14,-12.76,12.76,19.14,25.52]){
+      const [px,pz]=world(center,-8);
+      const block=center<0?westBlocks.find(b=>contains(px,pz,b.ring)):north;
+      if(!block)continue;
+      const left=frontAt(center-3.12),right=frontAt(center+3.12);
+      if(!Number.isFinite(left)||!Number.isFinite(right))continue;
+      const z=(left+right)/2+0.34,turn=-Math.atan2(right-left,6.24);
+      const wing=portico.frame(center,z,turn);
+      wing.box(6.36,19.30,0.34,0,9.65,0,limestone);
+      opening(wing,0,0.38,0.23,4.76,7.18,2.24,
+        {border:0.24,frame:lightStone,fill:shadeStone});
+      wing.box(3.12,4.15,0.15,0,2.60,0.41,darkGlass);
+      for(const x of [-1.01,0,1.01])wing.box(0.075,4.15,0.12,x,2.60,0.51,lightStone);
+      wing.box(3.35,0.11,0.22,0,4.67,0.52,lightStone);
+      wing.box(6.36,0.28,0.58,0,7.82,0.12,lightStone);
+      opening(wing,0,9.05,0.24,2.70,4.85,0.68,
+        {border:0.19,frame:lightStone,fill:darkGlass,lit:true});
+      wing.box(0.08,4.35,0.09,0,11.31,0.39,lightStone);
+      wing.box(2.70,0.08,0.09,0,11.34,0.40,lightStone);
+      wing.box(3.22,0.18,0.45,0,9.05,0.25,shadeStone);
+      wing.box(2.43,3.18,0.11,0,16.10,0.25,darkGlass,windows);
+      wing.box(2.76,0.16,0.40,0,14.55,0.26,lightStone);
+      wing.box(2.76,0.16,0.40,0,17.73,0.26,lightStone);
+      for(const x of [-1.37,0,1.37])wing.box(0.11,3.18,0.19,x,16.10,0.33,lightStone);
+      wing.box(6.36,0.32,0.66,0,18.17,0.20,lightStone);
+      cornice(wing,6.36,19.21,0.82,0.18);
+      for(let baluster=-2;baluster<=2;baluster++)
+        wing.round(0.11,0.14,0.65,baluster*1.02,19.86,0.18,lightStone,stone,8);
+      wing.box(6.36,0.19,0.67,0,20.23,0.18,lightStone);
+      for(const edge of [-3.18,3.18])
+        wing.box(0.28,7.52,0.56,edge,3.76,0.24,lightStone);
+      addSegment(...world(center-3.12,left+0.32),...world(center+3.12,right+0.32),19.3);
+      wingBayCount++;
+    }
+    portico.root.userData.wingBays=wingBayCount;
     portico.finish();
     // The mapped block behind this overlay would otherwise cast its own
     // facade shadow onto the new stone screen.

@@ -133,9 +133,10 @@ try {
   const stMaryShot = await cdp('Page.captureScreenshot', {format:'png'});
   writeFileSync(join(profile, 'st-mary.png'), Buffer.from(stMaryShot.data, 'base64'));
   console.log('St Mary le Strand render:', stMary, join(profile, 'st-mary.png'));
-  for (let view=0;view<2;view++) {
+  for (let view=0;view<3;view++) {
     const somerset = await evaluate(`window.captureSomersetQA(${view})`);
-    assert.ok(somerset.present && somerset.wingStyled && somerset.parts > 0, JSON.stringify(somerset));
+    assert.ok(somerset.present && somerset.wingStyled && somerset.westStyled && somerset.wingBays===6
+      && somerset.parts > 0, JSON.stringify(somerset));
     const somersetShot = await cdp('Page.captureScreenshot', {format:'png'});
     writeFileSync(join(profile, `somerset-${view}.png`), Buffer.from(somersetShot.data, 'base64'));
     console.log('Somerset House render:', somerset, join(profile, `somerset-${view}.png`));
@@ -144,6 +145,7 @@ try {
   assert.ok(passage.present && passage.center.every(p=>!p.building&&!p.pedHit&&!p.carBlocked)
     && passage.flanks.every(p=>p.building) && passage.piers.every(p=>p.pedHit)
     && passage.arches.every(p=>!p.building&&!p.pedHit&&!p.carBlocked)
+    && passage.blindArches.every(p=>p.building&&p.carBlocked)
     && passage.aisles.every(p=>!p.building&&!p.carBlocked)
     && passage.innerColumns.every(p=>p.blocked)
     && passage.drive.end.depth<-24 && passage.drive.maxLateral<1.5, JSON.stringify(passage));

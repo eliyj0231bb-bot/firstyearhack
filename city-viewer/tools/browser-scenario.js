@@ -77,7 +77,7 @@ window.captureSomersetQA = (view=0) => {
   const center=new THREE.Vector3(-104,11,-31),yaw=-2.79;
   const front=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
   const side=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-  const [distance,lateral,height]=[[28,0,18],[40,10,23]][view];
+  const [distance,lateral,height]=[[28,0,18],[40,10,23],[47,0,25]][view];
   camera.position.copy(center).addScaledVector(front,distance).addScaledVector(side,lateral);
   camera.position.y=height;
   camera.lookAt(center);controls.target.copy(center);hours=14;setLook('london');
@@ -85,7 +85,14 @@ window.captureSomersetQA = (view=0) => {
   document.getElementById('ui').hidden=true;labelRenderer.domElement.style.display='none';renderScene(0);
   const entrance=scene.getObjectByName('Somerset House · Strand entrance');
   const wing=BLD.find(b=>!NAMES[b.n]&&b.ring.length>35&&pointInRing(-104,-20,b.ring));
-  return {present:!!entrance,wingStyled:landmarks.styles.get(wing)==='somerset',
+  const world=(x,z)=>[-104.7+Math.cos(yaw)*x+Math.sin(yaw)*z,
+    -33.9-Math.sin(yaw)*x+Math.cos(yaw)*z];
+  const westStyled=[-18,-30].every(x=>{
+    const [wx,wz]=world(x,-8),block=BLD.find(b=>!NAMES[b.n]&&pointInRing(wx,wz,b.ring));
+    return block&&landmarks.styles.get(block)==='somerset';
+  });
+  return {present:!!entrance,wingStyled:landmarks.styles.get(wing)==='somerset',westStyled,
+    wingBays:entrance?.userData.wingBays??0,
     camera:camera.position.toArray(),parts:entrance?.children.length??0,
     triangles:entrance?.children.reduce((n,m)=>n+(m.geometry?.index?.count??m.geometry?.attributes?.position?.count??0)/3,0)??0};
 };
@@ -109,6 +116,11 @@ window.checkSomersetPassage = () => {
   const arches=[-6.38,0,6.38].map(side=>{
     const [x,z]=passage.world(side,-1);
     return {side,building:isBld(x,z),pedHit:collideCircle(x,z,0.32,{}).hit,
+      carBlocked:staticVehicleBlocked(actorBox('car',{x,z,yaw:inwardYaw}))};
+  });
+  const blindArches=[-25.52,-19.14,-12.76,12.76,19.14,25.52].map(side=>{
+    const [x,z]=passage.world(side,-7);
+    return {side,building:isBld(x,z),
       carBlocked:staticVehicleBlocked(actorBox('car',{x,z,yaw:inwardYaw}))};
   });
   const aisles=[];
@@ -145,7 +157,7 @@ window.checkSomersetPassage = () => {
   kbSource.reset();
   const drive={frames,end:local(),maxLateral,speed:Math.hypot(DRIVE.vx,DRIVE.vz)};
   releaseDrive();DRIVE.group.visible=false;
-  return {present:true,center,flanks,piers,arches,aisles,innerColumns,drive};
+  return {present:true,center,flanks,piers,arches,blindArches,aisles,innerColumns,drive};
 };
 window.captureSomersetInteriorQA = () => {
   const [x,z]=landmarks.somersetPassage.world(0,-11);
