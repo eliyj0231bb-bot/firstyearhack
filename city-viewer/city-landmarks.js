@@ -529,7 +529,7 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
     for(const block of westBlocks)styles.set(block,'somerset');
     const portico=model('Somerset House · Strand entrance',anchorX,anchorZ,yaw);
     const face=portico.frame();
-    const portland=0xe2ddd2,portlandShadow=0xbeb6a9;
+    const portland=0xe2ddd2,portlandShadow=0xbeb6a9,statueStone=0xeee9df;
     const sash=(panel,x,y,z,w,h,pedimented)=>{
       panel.box(w+0.32,h+0.30,0.11,x,y+h/2,z,portland);
       panel.box(w,h,0.09,x,y+h/2,z+0.11,darkGlass,windows);
@@ -709,28 +709,44 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
       face.mesh(new THREE.SphereGeometry(0.35,10,7).translate(sx,25.02,0.30),portland);
     }
     face.shape([[-4.4,0],[4.4,0],[0,1.45]],0.30,0,23.82,0.39,portland);
-    // The attic statues and crown group are silhouettes at street distance;
-    // their carving remains a separate close-range fidelity task.
+    // The four standing figures rise above the oculi, as in the Strand view.
+    // Drapery gives each silhouette enough depth to read from street level.
     for(const [i,sx] of [-9.58,-3.2,3.2,9.58].entries()){
       const lean=i%2?1:-1;
-      face.box(0.72,0.22,0.52,sx,20.80,0.67,portland);
-      face.round(0.21,0.36,1.05,sx,21.44,0.78,portland,stone,10);
-      face.mesh(new THREE.SphereGeometry(0.19,10,7)
-        .translate(sx,22.20,0.79),portland);
-      face.beam([sx-0.16,21.86,0.82],[sx-0.44,21.12,0.90],0.11,portland,stone,7);
-      face.beam([sx+0.16,21.86,0.82],[sx+lean*0.40,22.24,0.89],0.10,portland,stone,7);
-      face.box(0.18,0.58,0.27,sx-0.17,20.88,0.80,portland);
-      face.box(0.18,0.58,0.27,sx+0.17,20.88,0.80,portland);
+      face.box(0.96,0.25,0.64,sx,20.82,0.72,portland);
+      face.shape([[-0.55,0],[0.56,0],[0.47,0.63],[0.41,1.38],
+        [0.18,1.83],[-0.22,1.83],[-0.43,1.38],[-0.50,0.62]],
+        0.21,sx,20.95,0.87,statueStone);
+      face.round(0.19,0.32,1.40,sx,21.71,0.87,statueStone,stone,10);
+      face.mesh(new THREE.SphereGeometry(0.245,12,8)
+        .translate(sx,22.84,0.89),statueStone);
+      face.mesh(new THREE.SphereGeometry(0.26,10,6)
+        .scale(1.03,0.55,0.80).translate(sx,23.02,0.85),portlandShadow);
+      face.beam([sx-0.19,22.38,0.94],[sx-0.53,21.25,1.03],0.12,statueStone,stone,7);
+      face.beam([sx+0.19,22.36,0.94],[sx+lean*0.48,22.97,1.02],0.11,statueStone,stone,7);
+      for(const dx of [-0.26,0.26]){
+        face.box(0.19,0.64,0.30,sx+dx,21.06,0.96,statueStone);
+        face.beam([sx+dx,21.07,1.10],[sx+dx*0.88,22.34,1.11],0.035,portlandShadow,stone,5);
+      }
     }
     face.mesh(new THREE.SphereGeometry(0.48,12,9).scale(0.84,1.18,0.40)
       .translate(0,25.14,0.82),portland);
     face.mesh(new THREE.TorusGeometry(0.43,0.08,7,18).scale(0.87,1.18,1)
       .translate(0,25.14,0.93),portlandShadow);
+    face.shape([[-0.25,0.30],[0.25,0.30],[0.22,-0.16],[0,-0.42],[-0.22,-0.16]],
+      0.06,0,25.14,1.01,portlandShadow);
+    face.shape([[-0.38,0],[0.38,0],[0.26,0.31],[0.16,0.20],[0,0.41],
+      [-0.16,0.20],[-0.26,0.31]],0.12,0,25.72,0.94,portland);
+    for(const sx of [-0.28,0,0.28])
+      face.mesh(new THREE.SphereGeometry(0.07,6,5).translate(sx,26.12,0.99),portland);
     for(const side of [-1,1]){
-      face.mesh(new THREE.SphereGeometry(0.19,8,6)
-        .translate(side*1.32,24.58,0.75),portland);
-      face.beam([side*1.23,24.40,0.76],[side*0.75,24.08,0.82],0.15,portland,stone,7);
-      face.beam([side*1.40,24.42,0.75],[side*1.86,24.02,0.73],0.11,portland,stone,7);
+      face.shape([[-0.45,0],[0.42,0],[0.21,0.60],[-0.13,0.79]],0.18,
+        side*1.25,23.96,0.70,statueStone);
+      face.mesh(new THREE.SphereGeometry(0.23,9,7)
+        .translate(side*1.30,24.85,0.78),statueStone);
+      face.beam([side*1.18,24.52,0.80],[side*0.72,24.21,0.88],0.15,statueStone,stone,7);
+      face.beam([side*1.42,24.48,0.78],[side*2.02,24.08,0.78],0.12,statueStone,stone,7);
+      face.beam([side*1.15,24.08,0.75],[side*2.12,23.88,0.70],0.13,statueStone,stone,7);
     }
     // Six blind monumental arches complete the nine-bay Strand elevation.
     // Position each bay against its own mapped wall because the wings recede

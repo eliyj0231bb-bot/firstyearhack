@@ -152,7 +152,7 @@ try {
     writeFileSync(join(profile, `st-mary-side-${view}.png`), Buffer.from(sideShot.data, 'base64'));
     console.log('St Mary side render:', side, join(profile, `st-mary-side-${view}.png`));
   }
-  for (let view=0;view<5;view++) {
+  for (let view=0;view<6;view++) {
     const somerset = await evaluate(`window.captureSomersetQA(${view})`);
     assert.ok(somerset.present && somerset.wingStyled && somerset.westStyled && somerset.wingBays===6
       && somerset.parts > 0, JSON.stringify(somerset));

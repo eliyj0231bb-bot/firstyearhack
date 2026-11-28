@@ -166,9 +166,11 @@ window.captureSomersetQA = (view=0) => {
   const center=new THREE.Vector3(-104,11,-31),yaw=-2.79;
   if(view===3)center.y=20;
   if(view===4)center.y=13;
+  if(view===5)center.y=22;
   const front=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
   const side=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-  const [distance,lateral,height]=[[28,0,18],[40,10,23],[47,0,25],[24,0,29],[50,0,2.5]][view];
+  const [distance,lateral,height]=[[28,0,18],[40,10,23],[47,0,25],[24,0,29],
+    [50,0,2.5],[31,0,25]][view];
   camera.position.copy(center).addScaledVector(front,distance).addScaledVector(side,lateral);
   camera.position.y=height;
   camera.lookAt(center);controls.target.copy(center);hours=14;setLook('london');

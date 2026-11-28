@@ -25,6 +25,8 @@ The 2026-11-28 [nine-bay Strand render](somerset-house/strand-nine-bays.png) inc
 
 The later [street-level Strand render](somerset-house/strand-refined.png) shows revised sash windows, radial oculi, arch voussoirs, rusticated pier courses, a lighter stone palette and simplified attic sculpture. The figures and measured facade proportions still fall short of a close photographic match. Source photographs were used only for comparison and are not bundled as textures.
 
+The [attic detail render](somerset-house/strand-attic-detail.png) records the taller four standing figures and the central shield-and-figure group after comparison with the [2014 Strand entrance photograph](https://commons.wikimedia.org/wiki/File:Strand_Entrance_of_Somerset_House-15980195384.jpg). A brighter stone tint separates the silhouettes from the wall in the game's overcast lighting. Anatomy, drapery and heraldic carving are still simplified; no 95% accuracy score is assigned.
+
 The source photographs stay on their collection sites. Before adding a photograph as a game texture, record its author, source page, license and modifications in [the surface credits](../surfaces/README.md).
 
 ## Character, vehicle and street study
