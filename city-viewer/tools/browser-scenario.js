@@ -46,15 +46,19 @@ window.checkPresetRoutes = () => {
   const menu=document.getElementById('tour-preset'),load=document.getElementById('tour-load-preset');
   const routes=[];
   for(const preset of TOUR_PRESETS){
+    const previous=tourPlan;
     menu.value=preset.id;load.click();
-    if(!tourPlan||document.getElementById('tour-editor-status').textContent.includes('Move'))
-      throw Error(`Preset ${preset.id}: ${document.getElementById('tour-editor-status').textContent}`);
+    if(!tourPlan||tourPlan===previous){
+      routes.push({id:preset.id,error:tourEditorStatus,ends:[tourDraft?.[0],tourDraft?.at(-1)]});
+      continue;
+    }
     const route=tourPlan,start=route.samples[0],finish=route.samples.at(-1);
     const cruise=createTourDrive(route);cruise.automatic=true;
     const idle={forward:false,accelerate:false,reverse:false,steer:0,handbrake:false,drift:false};
     let frames=0;
     while(cruise.automatic&&frames++<50000)stepTourDrive(cruise,1/30,idle,CARS.car);
-    routes.push({id:preset.id,length:route.length,points:route.points.length,
+    routes.push({id:preset.id,length:route.length,span:Math.hypot(finish[0]-start[0],finish[2]-start[2]),
+      requiredSpan:RAD*4/3,points:route.points.length,
       expectedPoints:preset.stops.length+2,cruiseFinished:cruise.distance===route.length&&!cruise.automatic,
       cruiseFrames:frames,
       startBlocked:staticVehicleBlocked(actorBox('car',{x:start[0],z:start[2],yaw:route.directions[0]})),

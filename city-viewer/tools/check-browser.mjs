@@ -100,7 +100,7 @@ try {
   const presets = await evaluate('window.checkPresetRoutes()');
   assert.ok(presets.oldButtonGone && presets.routes.length===3, JSON.stringify(presets));
   for(const route of presets.routes)
-    assert.ok(route.length>1600 && route.points===route.expectedPoints && route.saved && route.groundStart && route.groundFinish
+    assert.ok(route.span>=route.requiredSpan && route.points===route.expectedPoints && route.saved && route.groundStart && route.groundFinish
       && route.cruiseFinished && route.cruiseFrames<50000
       && !route.startBlocked && !route.finishBlocked, JSON.stringify(route));
   console.log('Long sightseeing routes:', presets);
