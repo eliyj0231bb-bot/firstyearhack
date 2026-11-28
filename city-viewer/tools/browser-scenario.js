@@ -139,11 +139,18 @@ window.captureBushQA = () => {
     triangles:entrance.children.reduce((n,m)=>n+(m.geometry?.index?.count??m.geometry?.attributes?.position?.count??0)/3,0),
     center:entrance.position.toArray()};
 };
-window.captureStMaryQA = () => {
+window.captureStMaryQA = (view=0) => {
   tourDrive=null;releaseDrive();setMode('orbit');inMainMenu=true;
   const center=new THREE.Vector3(-57.71,24,-76.8),yaw=-0.99;
   const front=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
-  camera.position.copy(center).addScaledVector(front,66);camera.position.y=36;
+  const side=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  if(view===0){camera.position.copy(center).addScaledVector(front,66);camera.position.y=36;}
+  else{
+    center.y=10;
+    camera.position.copy(center).addScaledVector(side,view===2?-42:42)
+      .addScaledVector(front,10);
+    camera.position.y=16;
+  }
   camera.lookAt(center);controls.target.copy(center);hours=14;setLook('london');
   scene.getObjectByName('London botanical trees').visible=false;
   document.getElementById('ui').hidden=true;labelRenderer.domElement.style.display='none';renderScene(0);
@@ -151,7 +158,8 @@ window.captureStMaryQA = () => {
   const outline=BLD.find(b=>NAMES[b.n]==='St Mary le Strand');
   return {present:!!church,legacyHidden:landmarks.omitted.has(outline),
     footprintBlocked:isBld(-57.71,-76.8),parts:church?.children.length??0,
-    triangles:church?.children.reduce((n,m)=>n+(m.geometry?.index?.count??m.geometry?.attributes?.position?.count??0)/3,0)??0};
+    triangles:church?.children.reduce((n,m)=>n+(m.geometry?.index?.count??m.geometry?.attributes?.position?.count??0)/3,0)??0,
+    camera:camera.position.toArray()};
 };
 window.captureSomersetQA = (view=0) => {
   tourDrive=null;releaseDrive();setMode('orbit');inMainMenu=true;

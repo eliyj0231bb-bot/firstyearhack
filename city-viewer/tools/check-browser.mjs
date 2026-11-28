@@ -144,6 +144,14 @@ try {
   const stMaryShot = await cdp('Page.captureScreenshot', {format:'png'});
   writeFileSync(join(profile, 'st-mary.png'), Buffer.from(stMaryShot.data, 'base64'));
   console.log('St Mary le Strand render:', stMary, join(profile, 'st-mary.png'));
+  for(const view of [1,2]){
+    const side = await evaluate(`window.captureStMaryQA(${view})`);
+    assert.ok(side.present && side.legacyHidden && side.footprintBlocked && side.triangles>stMary.triangles*.9,
+      JSON.stringify(side));
+    const sideShot = await cdp('Page.captureScreenshot', {format:'png'});
+    writeFileSync(join(profile, `st-mary-side-${view}.png`), Buffer.from(sideShot.data, 'base64'));
+    console.log('St Mary side render:', side, join(profile, `st-mary-side-${view}.png`));
+  }
   for (let view=0;view<5;view++) {
     const somerset = await evaluate(`window.captureSomersetQA(${view})`);
     assert.ok(somerset.present && somerset.wingStyled && somerset.westStyled && somerset.wingBays===6

@@ -803,31 +803,87 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
     face.box(12.3,0.36,23.2,0,16.28,-0.7,lead);
     for(const side of [-1,1]){
       const elevation=church.frame(side*7.18,0,side*Math.PI/2);
+      const segmental=[[-1.04,0],[1.04,0]];
+      for(let i=0;i<=12;i++){
+        const t=1-i/6;
+        segmental.push([t*1.04,0.49*Math.sqrt(Math.max(0,1-t*t))]);
+      }
       for(let bay=-3;bay<=3;bay++){
         const sx=bay*3.12;
-        opening(elevation,sx,1.08,0.06,1.69,3.50,0.54,
-          {border:0.15,frame:lightStone,fill:darkGlass,lit:true});
-        opening(elevation,sx,8.15,0.06,1.90,4.74,0.85,
-          {border:0.17,frame:lightStone,fill:darkGlass,lit:true});
-        elevation.box(0.07,3.40,0.06,sx,9.94,0.27,lightStone);
-        elevation.box(1.96,0.16,0.34,sx,8.14,0.25,shadeStone);
+        // The lower order is blind stone: only the clerestory is glazed.
+        opening(elevation,sx,1.24,0.08,1.57,3.42,0.55,
+          {border:0.19,frame:lightStone,fill:0xaaa08e});
+        elevation.box(1.46,0.13,0.32,sx,1.29,0.24,shadeStone);
+        elevation.box(2.20,0.16,0.39,sx,4.93,0.25,lightStone);
         if(bay%2===0)
-          elevation.shape([[-1.06,0],[1.06,0],[0,0.63]],0.13,sx,13.11,0.16,lightStone);
-        else elevation.mesh(new THREE.TorusGeometry(1.0,0.085,5,18,Math.PI)
-          .translate(sx,13.1,0.21),lightStone);
+          elevation.shape([[-1.04,0],[1.04,0],[0,0.55]],0.15,sx,5.08,0.24,lightStone);
+        else elevation.shape(segmental,0.15,sx,5.08,0.24,lightStone);
+        elevation.box(2.25,0.10,0.42,sx,5.65,0.22,shadeStone);
+
+        const narrow=Math.abs(bay)===3;
+        opening(elevation,sx,8.12,0.07,narrow?1.15:1.49,narrow?3.87:4.18,0.72,
+          {border:0.19,frame:lightStone,fill:darkGlass,lit:true});
+        elevation.box(0.064,2.67,0.075,sx,9.49,0.29,lightStone);
+        elevation.box(narrow?1.16:1.50,0.085,0.075,sx,10.29,0.29,lightStone);
+        if(!narrow){
+          // Coupled pilasters frame the broad Venetian clerestory bays.
+          for(const offset of [-0.96,0.96]){
+            elevation.round(0.11,0.13,3.94,sx+offset,10.20,0.27,lightStone,stone,10);
+            elevation.box(0.31,0.22,0.43,sx+offset,12.25,0.27,lightStone);
+            elevation.box(0.28,0.16,0.39,sx+offset,8.20,0.27,shadeStone);
+          }
+        }
+        elevation.box(2.22,0.17,0.41,sx,12.64,0.27,lightStone);
+        if(bay%2===0)
+          elevation.shape([[-1.02,0],[1.02,0],[0,0.56]],0.16,sx,12.78,0.25,lightStone);
+        else elevation.shape(segmental,0.16,sx,12.78,0.25,lightStone);
       }
       for(let pier=-3;pier<=4;pier++){
         const sx=(pier-0.5)*3.12;
         elevation.box(0.26,14.7,0.43,sx,7.35,0.20,lightStone);
+        for(const [y,w] of [[0.34,0.52],[6.94,0.58],[14.63,0.59]])
+          elevation.box(w,0.30,0.66,sx,y,0.23,lightStone);
       }
       elevation.box(24.5,0.30,0.65,0,7.18,0.22,shadeStone);
       elevation.box(24.9,0.33,0.68,0,15.89,0.22,lightStone);
       for(let i=-10;i<=10;i++){
-        elevation.round(0.095,0.11,0.61,i*1.13,16.54,0.12,lightStone,stone,8);
-        if(i%3===0)elevation.mesh(new THREE.SphereGeometry(0.19,8,6)
-          .translate(i*1.13,17.03,0.12),lightStone);
+        elevation.round(0.09,0.12,0.75,i*1.13,16.70,0.12,lightStone,stone,8);
+        if(i%3===0){
+          elevation.box(0.42,0.16,0.43,i*1.13,17.27,0.12,lightStone);
+          elevation.round(0.13,0.23,0.42,i*1.13,17.58,0.12,lightStone,stone,10);
+          elevation.mesh(new THREE.SphereGeometry(0.13,8,6)
+            .translate(i*1.13,17.88,0.12),lightStone);
+        }
+      }
+      elevation.box(24.7,0.17,0.53,0,17.15,0.12,lightStone);
+    }
+    // The eastern apse repeats the blind lower niches and upper clerestory.
+    face.round(6.09,6.09,0.32,0,7.18,-10.7,shadeStone,stone,32);
+    for(const offset of [-1.0,-0.5,0,0.5,1.0]){
+      const angle=Math.PI+offset,ax=Math.sin(angle)*5.82,az=-10.7+Math.cos(angle)*5.82;
+      const panel=church.frame(ax,az,angle);
+      opening(panel,0,1.22,0.14,1.43,3.45,0.49,
+        {border:0.16,frame:lightStone,fill:0xaaa08e});
+      opening(panel,0,8.14,0.14,1.38,4.15,0.76,
+        {border:0.18,frame:lightStone,fill:offset===0?0xaaa08e:darkGlass,lit:offset!==0});
+      panel.box(1.95,0.17,0.35,0,5.13,0.19,lightStone);
+      panel.box(1.95,0.16,0.35,0,12.64,0.19,lightStone);
+      for(const edge of [-1.10,1.10]){
+        panel.round(0.12,0.14,6.07,edge,4.02,0.09,lightStone,stone,10);
+        panel.round(0.11,0.13,6.50,edge,11.42,0.09,lightStone,stone,10);
       }
     }
+    for(let i=0;i<=18;i++){
+      const angle=Math.PI/2+i*Math.PI/18;
+      const x=Math.sin(angle)*6.05,z=-10.7+Math.cos(angle)*6.05;
+      face.round(0.085,0.11,0.78,x,16.72,z,lightStone,stone,8);
+      if(i%5===0){
+        face.box(0.34,0.16,0.34,x,17.24,z,lightStone);
+        face.round(0.12,0.20,0.39,x,17.52,z,lightStone,stone,10);
+      }
+    }
+    face.mesh(new THREE.TorusGeometry(6.05,0.10,6,64)
+      .rotateX(Math.PI/2).translate(0,17.17,-10.7),lightStone);
     // Gibbs's bowed Ionic porch: a half-dome and four columns facing west.
     face.box(14.1,15.7,0.38,0,7.85,11.93,limestone);
     opening(face,0,0.45,12.19,2.70,5.56,1.45,
@@ -855,11 +911,22 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
     for(const [y,h,w] of [[23.75,6.0,6.2],[29.98,5.0,4.86],[35.10,4.3,3.62]]){
       face.box(w,h,w,0,y,10.22,limestone);
       face.box(w+0.42,0.30,w+0.42,0,y+h/2+0.02,10.22,lightStone);
-      for(const sx of [-1,1])
-        opening(face,sx*w*.22,y-h*.30,10.22+w/2+0.07,w*.24,h*.58,0.72,
-          {border:0.09,frame:lightStone,fill:darkGlass});
+      for(const angle of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+        const side=church.frame(Math.sin(angle)*w/2,10.22+Math.cos(angle)*w/2,angle);
+        opening(side,0,y-h*.36,0.08,w*.36,h*.67,h*.14,
+          {border:0.13,frame:lightStone,fill:darkGlass});
+        side.box(w*.45,0.13,0.26,0,y-h*.37,0.13,shadeStone);
+        for(const sx of [-w*.37,w*.37]){
+          side.round(0.12,0.14,h*.72,sx,y,0.07,lightStone,stone,10);
+          side.box(0.34,0.19,0.35,sx,y+h*.38,0.08,lightStone);
+          side.box(0.31,0.15,0.32,sx,y-h*.38,0.08,shadeStone);
+        }
+        side.box(w+0.21,0.15,0.35,0,y+h*.30,0.08,lightStone);
+      }
     }
-    face.mesh(new THREE.ConeGeometry(2.42,8.4,8).translate(0,41.55,10.22),lead,metal);
+    face.profile([[0,37.20],[1.35,37.22],[1.90,37.58],[2.08,38.08],
+      [2.04,38.75],[1.86,39.30],[1.48,41.15],[1.02,43.47],[0.70,44.90],
+      [0.38,46.10],[0,46.30]],0,10.22,lead,metal,20);
     face.round(0.12,0.12,2.1,0,46.77,10.22,gold,metal,8);
     face.mesh(new THREE.SphereGeometry(0.25,10,8).translate(0,47.91,10.22),gold,metal);
     church.finish();
