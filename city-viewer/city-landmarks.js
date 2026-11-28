@@ -529,6 +529,34 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
     for(const block of westBlocks)styles.set(block,'somerset');
     const portico=model('Somerset House · Strand entrance',anchorX,anchorZ,yaw);
     const face=portico.frame();
+    const portland=0xe2ddd2,portlandShadow=0xbeb6a9;
+    const sash=(panel,x,y,z,w,h,pedimented)=>{
+      panel.box(w+0.32,h+0.30,0.11,x,y+h/2,z,portland);
+      panel.box(w,h,0.09,x,y+h/2,z+0.11,darkGlass,windows);
+      panel.box(0.09,h,0.12,x,y+h/2,z+0.19,portland);
+      for(let row=1;row<4;row++)
+        panel.box(w,0.07,0.12,x,y+h*row/4,z+0.19,portland);
+      panel.box(w+0.57,0.17,0.36,x,y-0.07,z+0.09,portlandShadow);
+      for(const side of [-1,1])
+        panel.box(0.15,h+0.28,0.25,x+side*(w/2+0.18),y+h/2,z+0.11,portland);
+      if(pedimented){
+        panel.box(w+0.68,0.15,0.38,x,y+h+0.22,z+0.10,portland);
+        panel.shape([[-w/2-0.45,0],[w/2+0.45,0],[0,0.54]],0.12,
+          x,y+h+0.29,z+0.18,portland);
+      }else panel.box(w+0.42,0.17,0.33,x,y+h+0.16,z+0.08,portland);
+    };
+    const voussoirs=(panel,x,base,width,height,rise,z)=>{
+      const spring=base+height-rise;
+      for(let stoneIndex=0;stoneIndex<16;stoneIndex++){
+        const point=t=>{
+          const dx=width*(t-0.5),u=2*dx/width;
+          return [dx,spring+rise*Math.sqrt(Math.max(0,1-u*u))];
+        };
+        const a=point((stoneIndex+0.035)/16),b=point((stoneIndex+0.965)/16);
+        panel.shape([a,b,[b[0]*1.10,b[1]+0.40],
+          [a[0]*1.10,a[1]+0.40]],0.08,x,0,z,portland);
+      }
+    };
     const localPath=[[-9.05,2.7],[9.05,2.7],[9.05,-3.6],[3.3,-20.1],
       [3.3,-23.7],[-5.45,-23.7],[-5.45,-20.1],[-9.05,-3.6]];
     somersetPassage={building:north,frontEdge,backEdge,
@@ -556,7 +584,7 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
         wall.box(length,0.17,0.50,0,7.56,0,lightStone);
       }
     }
-    face.box(20.2,12.55,0.55,0,14.375,0.05,lightStone);
+    face.box(20.2,12.55,0.55,0,14.375,0.05,portland);
     const archWall=(width,height,openWidth,openHeight,rise,x,z)=>{
       const shape=new THREE.Shape();
       shape.moveTo(-width/2,0);shape.lineTo(width/2,0);
@@ -566,26 +594,41 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
         i?hole.lineTo(px,py):hole.moveTo(px,py));
       hole.closePath();shape.holes.push(hole);
       face.mesh(new THREE.ExtrudeGeometry(shape,{depth:0.58,bevelEnabled:false})
-        .translate(x,0,z),lightStone);
+        .translate(x,0,z),portland);
     };
     for(const sx of [-6.38,0,6.38]){
       archWall(6.38,8.12,5.25,7.36,2.48,sx,0.05);
-      face.box(0.57,0.57,0.25,sx,7.32,0.74,lightStone);
+      voussoirs(face,sx,0,5.25,7.36,2.48,0.72);
+      face.box(0.57,0.57,0.25,sx,7.32,0.74,portland);
       for(const side of [-1,1]){
         face.box(0.14,4.9,0.27,sx+side*2.82,2.47,0.68,shadeStone);
         for(let course=1;course<8;course++)
           face.box(0.39,0.055,0.16,sx+side*2.91,course*0.96,0.77,shadeStone);
       }
-      opening(face,sx,9.03,0.50,2.38,5.16,0.65,
-        {border:0.19,frame:lightStone,fill:darkGlass,lit:true});
-      face.box(2.92,0.17,0.48,sx,9.12,0.73,shadeStone);
-      face.shape([[-1.48,0],[1.48,0],[0,0.73]],0.18,sx,14.42,0.66,lightStone);
-      opening(face,sx,16.0,0.51,1.62,2.31,0.27,
-        {border:0.12,frame:lightStone,fill:darkGlass,lit:true});
+      sash(face,sx,9.26,0.50,2.35,4.65,true);
+      sash(face,sx,16.18,0.50,1.88,2.26,false);
       face.mesh(new THREE.CircleGeometry(0.53,18).translate(sx,22.34,0.62),darkGlass);
       face.mesh(new THREE.TorusGeometry(0.64,0.095,6,20)
-        .translate(sx,22.34,0.70),lightStone);
+        .translate(sx,22.34,0.70),portland);
+      face.mesh(new THREE.TorusGeometry(0.19,0.04,6,16)
+        .translate(sx,22.34,0.77),portland);
+      for(let spoke=0;spoke<8;spoke++){
+        const angle=spoke*Math.PI/4;
+        face.beam([sx+0.19*Math.cos(angle),22.34+0.19*Math.sin(angle),0.76],
+          [sx+0.52*Math.cos(angle),22.34+0.52*Math.sin(angle),0.76],
+          0.026,portland,stone,5);
+      }
+      for(let leaf=0;leaf<16;leaf++){
+        const angle=leaf*Math.PI/8;
+        const lx=sx+0.78*Math.cos(angle),ly=22.34+0.78*Math.sin(angle);
+        face.mesh(new THREE.SphereGeometry(0.075,6,4)
+          .scale(0.75,1.55,0.42).rotateZ(angle-Math.PI/2)
+          .translate(lx,ly,0.76),portlandShadow);
+      }
     }
+    for(const sx of [-9.58,-3.2,3.2,9.58])
+      for(let course=0;course<9;course++)
+        face.box(1.10,0.77,0.15,sx,0.42+course*0.84,0.73,portland);
     archWall(8.8,8.16,6.3,7.4,2.44,-1.1,-22.55);
     face.box(8.8,11.2,0.56,-1.1,13.72,-22.55,lightStone);
     // Three barrel-vaulted aisles follow the tapered footprint of the north wing.
@@ -651,21 +694,44 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
         }
       }
     }
-    face.box(20.6,0.34,1.21,0,8.08,0.43,lightStone);
+    face.box(20.6,0.34,1.21,0,8.08,0.43,portland);
     for(const sx of [-9.58,-3.2,3.2,9.58]){
-      column(face,sx,8.36,0.98,0.44,11.36,lightStone);
+      column(face,sx,8.36,0.98,0.44,11.36,portland);
       for(const dx of [-0.32,0,0.32])
         face.shape([[-0.13,0],[0.13,0],[0.21,0.70],[0,0.52],[-0.21,0.70]],
-          0.07,sx+dx,18.83,1.53,lightStone);
+          0.07,sx+dx,18.83,1.53,portland);
     }
-    cornice(face,21.0,20.45,1.43,0.48);
-    face.box(20.2,3.0,0.44,0,22.1,-0.05,lightStone);
-    face.box(20.9,0.26,1.06,0,23.77,0.19,lightStone);
+    cornice(face,21.0,20.45,1.43,0.48,portland);
+    face.box(20.2,3.0,0.44,0,22.1,-0.05,portland);
+    face.box(20.9,0.26,1.06,0,23.77,0.19,portland);
     for(const sx of [-9.5,9.5]){
-      face.round(0.46,0.62,0.87,sx,24.31,0.30,lightStone,stone,10);
-      face.mesh(new THREE.SphereGeometry(0.35,10,7).translate(sx,25.02,0.30),lightStone);
+      face.round(0.46,0.62,0.87,sx,24.31,0.30,portland,stone,10);
+      face.mesh(new THREE.SphereGeometry(0.35,10,7).translate(sx,25.02,0.30),portland);
     }
-    face.shape([[-4.4,0],[4.4,0],[0,1.45]],0.30,0,23.82,0.39,lightStone);
+    face.shape([[-4.4,0],[4.4,0],[0,1.45]],0.30,0,23.82,0.39,portland);
+    // The attic statues and crown group are silhouettes at street distance;
+    // their carving remains a separate close-range fidelity task.
+    for(const [i,sx] of [-9.58,-3.2,3.2,9.58].entries()){
+      const lean=i%2?1:-1;
+      face.box(0.72,0.22,0.52,sx,20.80,0.67,portland);
+      face.round(0.21,0.36,1.05,sx,21.44,0.78,portland,stone,10);
+      face.mesh(new THREE.SphereGeometry(0.19,10,7)
+        .translate(sx,22.20,0.79),portland);
+      face.beam([sx-0.16,21.86,0.82],[sx-0.44,21.12,0.90],0.11,portland,stone,7);
+      face.beam([sx+0.16,21.86,0.82],[sx+lean*0.40,22.24,0.89],0.10,portland,stone,7);
+      face.box(0.18,0.58,0.27,sx-0.17,20.88,0.80,portland);
+      face.box(0.18,0.58,0.27,sx+0.17,20.88,0.80,portland);
+    }
+    face.mesh(new THREE.SphereGeometry(0.48,12,9).scale(0.84,1.18,0.40)
+      .translate(0,25.14,0.82),portland);
+    face.mesh(new THREE.TorusGeometry(0.43,0.08,7,18).scale(0.87,1.18,1)
+      .translate(0,25.14,0.93),portlandShadow);
+    for(const side of [-1,1]){
+      face.mesh(new THREE.SphereGeometry(0.19,8,6)
+        .translate(side*1.32,24.58,0.75),portland);
+      face.beam([side*1.23,24.40,0.76],[side*0.75,24.08,0.82],0.15,portland,stone,7);
+      face.beam([side*1.40,24.42,0.75],[side*1.86,24.02,0.73],0.11,portland,stone,7);
+    }
     // Six blind monumental arches complete the nine-bay Strand elevation.
     // Position each bay against its own mapped wall because the wings recede
     // and the western wing is split across separate building footprints.
@@ -690,29 +756,26 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
       if(!Number.isFinite(left)||!Number.isFinite(right))continue;
       const z=(left+right)/2+0.34,turn=-Math.atan2(right-left,6.24);
       const wing=portico.frame(center,z,turn);
-      wing.box(6.36,19.30,0.34,0,9.65,0,limestone);
+      wing.box(6.36,19.30,0.34,0,9.65,0,portland);
       opening(wing,0,0.38,0.23,4.76,7.18,2.24,
-        {border:0.24,frame:lightStone,fill:shadeStone});
+        {border:0.24,frame:portland,fill:portlandShadow});
+      voussoirs(wing,0,0.38,4.76,7.18,2.24,0.52);
+      for(const side of [-1,1])
+        for(let course=0;course<9;course++)
+          wing.box(0.57,0.76,0.14,side*2.91,0.41+course*0.84,0.31,portland);
       wing.box(3.12,4.15,0.15,0,2.60,0.41,darkGlass);
-      for(const x of [-1.01,0,1.01])wing.box(0.075,4.15,0.12,x,2.60,0.51,lightStone);
-      wing.box(3.35,0.11,0.22,0,4.67,0.52,lightStone);
-      wing.box(6.36,0.28,0.58,0,7.82,0.12,lightStone);
-      opening(wing,0,9.05,0.24,2.70,4.85,0.68,
-        {border:0.19,frame:lightStone,fill:darkGlass,lit:true});
-      wing.box(0.08,4.35,0.09,0,11.31,0.39,lightStone);
-      wing.box(2.70,0.08,0.09,0,11.34,0.40,lightStone);
-      wing.box(3.22,0.18,0.45,0,9.05,0.25,shadeStone);
-      wing.box(2.43,3.18,0.11,0,16.10,0.25,darkGlass,windows);
-      wing.box(2.76,0.16,0.40,0,14.55,0.26,lightStone);
-      wing.box(2.76,0.16,0.40,0,17.73,0.26,lightStone);
-      for(const x of [-1.37,0,1.37])wing.box(0.11,3.18,0.19,x,16.10,0.33,lightStone);
-      wing.box(6.36,0.32,0.66,0,18.17,0.20,lightStone);
-      cornice(wing,6.36,19.21,0.82,0.18);
+      for(const x of [-1.01,0,1.01])wing.box(0.075,4.15,0.12,x,2.60,0.51,portland);
+      wing.box(3.35,0.11,0.22,0,4.67,0.52,portland);
+      wing.box(6.36,0.28,0.58,0,7.82,0.12,portland);
+      sash(wing,0,9.14,0.24,2.70,4.55,true);
+      sash(wing,0,15.20,0.24,2.04,2.50,false);
+      wing.box(6.36,0.32,0.66,0,18.17,0.20,portland);
+      cornice(wing,6.36,19.21,0.82,0.18,portland);
       for(let baluster=-2;baluster<=2;baluster++)
-        wing.round(0.11,0.14,0.65,baluster*1.02,19.86,0.18,lightStone,stone,8);
-      wing.box(6.36,0.19,0.67,0,20.23,0.18,lightStone);
+        wing.round(0.11,0.14,0.65,baluster*1.02,19.86,0.18,portland,stone,8);
+      wing.box(6.36,0.19,0.67,0,20.23,0.18,portland);
       for(const edge of [-3.18,3.18])
-        wing.box(0.28,7.52,0.56,edge,3.76,0.24,lightStone);
+        wing.box(0.28,7.52,0.56,edge,3.76,0.24,portland);
       addSegment(...world(center-3.12,left+0.32),...world(center+3.12,right+0.32),19.3);
       wingBayCount++;
     }

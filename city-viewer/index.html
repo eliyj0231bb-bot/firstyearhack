@@ -244,7 +244,13 @@ if(location.protocol==='file:'){
       <button id="tour-begin-edit" type="button" data-i18n="tourFly">Fly to edit</button>
       <button id="tour-walk-edit" type="button" data-i18n="tourWalk">Walk to edit</button>
       <button id="tour-record" type="button" data-i18n="tourRecord">Record point</button>
-      <button id="tour-example" type="button" data-i18n="tourExample">Waterloo route</button>
+      <label for="tour-preset" data-i18n="tourPresetLabel">Long routes</label>
+      <select id="tour-preset" aria-label="Long routes">
+        <option value="thames" data-i18n="tourPresetThames">Thames skyline</option>
+        <option value="strand" data-i18n="tourPresetStrand">Historic Strand</option>
+        <option value="grand" data-i18n="tourPresetGrand">London grand tour</option>
+      </select>
+      <button id="tour-load-preset" type="button" data-i18n="tourLoadPreset">Load route</button>
       <button id="tour-clear" type="button" data-i18n="tourClear">Clear points</button>
       <button id="tour-generate" type="button" data-i18n="tourGenerate">Generate road</button>
       <button id="tour-drive" type="button" data-i18n="tourDrive">Drive route</button>
@@ -408,6 +414,7 @@ import { loadSettings, saveSettings, applyToSource, DEFAULT_CAM_DISTANCE } from 
 import { ACTIONS, defaultBindings, normalizeBindings, translateKey, keyLabel, allowedKey } from './js/keybindings.js';
 import { readSave, writeSave, deleteSave } from './js/savegame.js';
 import { VEHICLE_REACH, nearbyVehicles, selectedVehicle } from './game/nearbyVehicles.js';
+import { TOUR_PRESETS } from './game/tourPresets.js';
 
 /* =========================================================
    界面语言（每次打开默认英文，可手动切换或通过 lang 参数指定）
@@ -460,7 +467,9 @@ Object.assign(I18N.zh,{saveGame:'保存游戏',loadGame:'读取存档',saved:'�
 Object.assign(I18N.en,{nearbyVehicles:'Nearby vehicles',noNearbyVehicle:'No accessible vehicle within 6 m',noExitSpace:'No clear space to get out',vehiclePickHint:(enter,previous,next)=>`${enter} enter · ${previous}/${next} or wheel to select`});
 Object.assign(I18N.zh,{nearbyVehicles:'附近载具',noNearbyVehicle:'6 米内没有可接近的载具',noExitSpace:'车旁没有安全的下车空间',vehiclePickHint:(enter,previous,next)=>`${enter} 上车 · ${previous}/${next} 或滚轮选择`});
 Object.assign(I18N.en,{
-  tourTitle:'Sightseeing route',tourEdit:'Edit sightseeing route',tourRecord:'Record point',tourExample:'Waterloo route',
+  tourTitle:'Sightseeing route',tourEdit:'Edit sightseeing route',tourRecord:'Record point',
+  tourPresetLabel:'Long routes',tourLoadPreset:'Load route',tourPresetThames:'Thames skyline',
+  tourPresetStrand:'Historic Strand',tourPresetGrand:'London grand tour',
   tourClear:'Clear points',tourGenerate:'Generate road',tourDrive:'Drive route',tourAuto:'Auto cruise',tourAutoStop:'Stop cruise',
   tourExit:'Leave route',tourGround:'Snaps to ground',tourEarlier:'Move point earlier',tourLater:'Move point later',tourRemove:'Remove point',
   tourStart:'Start',tourFinish:'Finish',tourJumpStart:'Go to start',tourJumpFinish:'Go to finish',
@@ -475,7 +484,9 @@ Object.assign(I18N.en,{
   tourGroundWater:'Place the start and finish on land or on an existing bridge.',
 });
 Object.assign(I18N.zh,{
-  tourTitle:'观光路线',tourEdit:'编辑观光路线',tourRecord:'记录点位',tourExample:'滑铁卢桥路线',
+  tourTitle:'观光路线',tourEdit:'编辑观光路线',tourRecord:'记录点位',
+  tourPresetLabel:'长途路线',tourLoadPreset:'载入路线',tourPresetThames:'泰晤士天际线',
+  tourPresetStrand:'历史河岸大道',tourPresetGrand:'伦敦全景环游',
   tourClear:'清空点位',tourGenerate:'生成车道',tourDrive:'开始驾驶',tourAuto:'自动巡航',tourAutoStop:'停止巡航',
   tourExit:'离开路线',tourGround:'吸附到地面',tourEarlier:'提前点位',tourLater:'推后点位',tourRemove:'删除点位',
   tourStart:'起点',tourFinish:'终点',tourJumpStart:'传送到起点',tourJumpFinish:'传送到终点',
@@ -2647,53 +2658,42 @@ function cycleCar(){
   updateShortcutHints();
 }
 
-function exampleTourPoints(){
-  const points=[
-    [51.50962,-0.11759,0],[51.50913,-0.1172,32],[51.50843,-0.1181,46],
-    [51.50791,-0.11703,27],[51.50744,-0.11605,0],
-  ].map(([lat,lon,y],index,array)=>{
-    const [x,z]=proj(lat,lon);
-    const road=index===0||index===array.length-1?roadFrameFast(x,z,62,r=>r.name==='Waterloo Bridge'):null;
-    return [road?.px??x,y,road?.pz??z];
+function tourRoadApproach(endpoint,airPoint){
+  const [targetX,,targetZ]=endpoint;
+  let best=null,bestDistance=Infinity;
+  for(const ox of [-24,-12,0,12,24])for(const oz of [-24,-12,0,12,24]){
+    const frame=roadFrameFast(targetX+ox,targetZ+oz,36,motorRoad);
+    if(!frame)continue;
+    const {px,pz,tx,tz}=frame,distance=Math.hypot(px-targetX,pz-targetZ);
+    if(distance>65||distance>=bestDistance)continue;
+    const sign=(airPoint[0]-px)*tx+(airPoint[2]-pz)*tz<0?-1:1;
+    const dx=tx*sign,dz=tz*sign,yaw=Math.atan2(dx,dz);
+    const clear=[0,4,8,12,16].every(step=>{
+      const x=px+dx*step,z=pz+dz*step;
+      const road=roadFrameFast(x,z,8,motorRoad);
+      return road&&road.d<road.r.w/2-1.35&&!isWater(x,z)&&
+        !staticVehicleBlocked(actorBox('car',{x,z,yaw}));
+    });
+    if(clear){bestDistance=distance;best={px,pz,dx,dz};}
+  }
+  if(!best)throw new Error('tourGroundBlocked');
+  const {px,pz,dx,dz}=best,leadX=px+dx*16,leadZ=pz+dz*16;
+  return [[px,driveGround(px,pz),pz],[leadX,driveGround(leadX,leadZ),leadZ]];
+}
+function presetTourPoints(id){
+  const preset=TOUR_PRESETS.find(route=>route.id===id);
+  if(!preset)throw new Error('tourNeedPoints');
+  const points=preset.stops.map(([lat,lon,y])=>{
+    const [x,z]=proj(lat,lon);return [x,y,z];
   });
-  const start=waterlooTourApproach(points[0],points[1]);
-  const finish=waterlooTourApproach(points.at(-1),points.at(-2));
-  if(start)points.splice(0,1,...start);
-  if(finish)points.splice(points.length-1,1,...finish.reverse());
+  const start=tourRoadApproach(points[0],points[1]);
+  const finish=tourRoadApproach(points.at(-1),points.at(-2));
+  points.splice(0,1,...start);
+  points.splice(points.length-1,1,...finish.reverse());
   return points;
 }
-function waterlooTourApproach([startX,,startZ],[airX,,airZ]){
-  const bridge=r=>motorRoad(r)&&r.name==='Waterloo Bridge';
-  let closest=Infinity,entrance;
-  for(const road of ROADS.filter(bridge))for(let i=1;i<road.pts.length;i++){
-    const [ax,az]=road.pts[i-1], [bx,bz]=road.pts[i];
-    const length=Math.hypot(bx-ax,bz-az);
-    if(length<6)continue;
-    const count=Math.ceil(length/6);
-    for(let j=0;j<count;j++){
-      const t=(j+0.5)/count,x=lerp(ax,bx,t),z=lerp(az,bz,t);
-      const distance=Math.hypot(x-startX,z-startZ);
-      if(distance>=closest)continue;
-      let dx=(bx-ax)/length,dz=(bz-az)/length;
-      if((airX-x)*dx+(airZ-z)*dz<0){dx=-dx;dz=-dz;}
-      if((airX-x)*dx+(airZ-z)*dz<38)continue;
-      const yaw=Math.atan2(dx,dz);
-      const clear=[-16,-12,-8,-4,0,4,8,12,16,20].every(d=>{
-        const px=x+dx*d,pz=z+dz*d;
-        const frame=roadFrameFast(px,pz,5,bridge);
-        return frame&&frame.d<frame.r.w/2-1.35&&!staticVehicleBlocked(actorBox('car',{x:px,z:pz,yaw}));
-      });
-      if(clear){closest=distance;entrance={x,z,dx,dz};}
-    }
-  }
-  if(entrance){
-    const {x,z,dx,dz}=entrance, leadX=x+dx*20,leadZ=z+dz*20;
-    return [[x,0,z],[leadX,driveGround(leadX,leadZ),leadZ]];
-  }
-  return null;
-}
 function getTourDraft(){
-  return tourDraft??=readTourPoints()??exampleTourPoints();
+  return tourDraft??=readTourPoints()??presetTourPoints(TOUR_PRESETS[0].id);
 }
 function routeGroundPoints(points){
   return points.map(([x,y,z],i)=>[x,i===0||i===points.length-1?walkingGround(x,z):y,z]);
@@ -3537,7 +3537,12 @@ function setupUI(){
     action('tour-menu-drive',()=>startTourDrive());
     action('tour-menu-auto',toggleTourAuto);
     action('tour-record',recordTourPoint);
-    action('tour-example',()=>{tourDraft=exampleTourPoints();changeTourDraft();});
+    action('tour-load-preset',()=>{
+      try{
+        tourDraft=presetTourPoints(document.getElementById('tour-preset').value);
+        changeTourDraft();generateTour();
+      }catch(error){tourEditorStatus=i18n(error.message);updateTourPanels();}
+    });
     action('tour-clear',()=>{
       tourDraft=[];tourPlan=null;
       disposeTourVisual(scene,tourDeck);tourDeck=null;

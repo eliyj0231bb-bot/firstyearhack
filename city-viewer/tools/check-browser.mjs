@@ -97,6 +97,17 @@ try {
     if (!ready) await delay(500);
   }
   assert.ok(ready, 'City finished loading');
+  const presets = await evaluate('window.checkPresetRoutes()');
+  assert.ok(presets.oldButtonGone && presets.routes.length===3, JSON.stringify(presets));
+  for(const route of presets.routes)
+    assert.ok(route.length>1600 && route.points===route.expectedPoints && route.saved && route.groundStart && route.groundFinish
+      && route.cruiseFinished && route.cruiseFrames<50000
+      && !route.startBlocked && !route.finishBlocked, JSON.stringify(route));
+  console.log('Long sightseeing routes:', presets);
+  const longRoute = await evaluate('window.captureLongRouteQA()');
+  const longRouteShot = await cdp('Page.captureScreenshot', {format:'png'});
+  writeFileSync(join(profile, 'tour-thames.png'), Buffer.from(longRouteShot.data, 'base64'));
+  console.log('Long route render:', longRoute, join(profile, 'tour-thames.png'));
   console.log('Checking auto cruise and keyboard driving beyond the finish…');
   const cruise = await evaluate('window.prepareCruiseCheck()');
   assert.ok(cruise.finished && cruise.speed === 0, JSON.stringify(cruise));
@@ -133,7 +144,7 @@ try {
   const stMaryShot = await cdp('Page.captureScreenshot', {format:'png'});
   writeFileSync(join(profile, 'st-mary.png'), Buffer.from(stMaryShot.data, 'base64'));
   console.log('St Mary le Strand render:', stMary, join(profile, 'st-mary.png'));
-  for (let view=0;view<3;view++) {
+  for (let view=0;view<5;view++) {
     const somerset = await evaluate(`window.captureSomersetQA(${view})`);
     assert.ok(somerset.present && somerset.wingStyled && somerset.westStyled && somerset.wingBays===6
       && somerset.parts > 0, JSON.stringify(somerset));

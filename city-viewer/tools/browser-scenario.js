@@ -1,7 +1,84 @@
 // Served only by check-browser.mjs inside the game's module scope.
+function bridgeRegressionApproach([startX,,startZ],[airX,,airZ]){
+  const bridge=r=>motorRoad(r)&&r.name==='Waterloo Bridge';
+  let closest=Infinity,entrance;
+  for(const road of ROADS.filter(bridge))for(let i=1;i<road.pts.length;i++){
+    const [ax,az]=road.pts[i-1],[bx,bz]=road.pts[i];
+    const length=Math.hypot(bx-ax,bz-az);
+    if(length<6)continue;
+    const count=Math.ceil(length/6);
+    for(let j=0;j<count;j++){
+      const t=(j+0.5)/count,x=lerp(ax,bx,t),z=lerp(az,bz,t);
+      const distance=Math.hypot(x-startX,z-startZ);
+      if(distance>=closest)continue;
+      let dx=(bx-ax)/length,dz=(bz-az)/length;
+      if((airX-x)*dx+(airZ-z)*dz<0){dx=-dx;dz=-dz;}
+      if((airX-x)*dx+(airZ-z)*dz<38)continue;
+      const yaw=Math.atan2(dx,dz);
+      const clear=[-16,-12,-8,-4,0,4,8,12,16,20].every(d=>{
+        const px=x+dx*d,pz=z+dz*d;
+        const frame=roadFrameFast(px,pz,5,bridge);
+        return frame&&frame.d<frame.r.w/2-1.35&&!staticVehicleBlocked(actorBox('car',{x:px,z:pz,yaw}));
+      });
+      if(clear){closest=distance;entrance={x,z,dx,dz};}
+    }
+  }
+  if(!entrance)throw Error('Bridge regression endpoint missing');
+  const {x,z,dx,dz}=entrance,leadX=x+dx*20,leadZ=z+dz*20;
+  return [[x,0,z],[leadX,driveGround(leadX,leadZ),leadZ]];
+}
+function bridgeRegressionPoints(){
+  const points=[
+    [51.50962,-0.11759,0],[51.50913,-0.1172,32],[51.50843,-0.1181,46],
+    [51.50791,-0.11703,27],[51.50744,-0.11605,0],
+  ].map(([lat,lon,y],index,array)=>{
+    const [x,z]=proj(lat,lon);
+    const road=index===0||index===array.length-1?roadFrameFast(x,z,62,r=>r.name==='Waterloo Bridge'):null;
+    return [road?.px??x,y,road?.pz??z];
+  });
+  const start=bridgeRegressionApproach(points[0],points[1]);
+  const finish=bridgeRegressionApproach(points.at(-1),points.at(-2));
+  points.splice(0,1,...start);
+  points.splice(points.length-1,1,...finish.reverse());
+  return points;
+}
+window.checkPresetRoutes = () => {
+  const menu=document.getElementById('tour-preset'),load=document.getElementById('tour-load-preset');
+  const routes=[];
+  for(const preset of TOUR_PRESETS){
+    menu.value=preset.id;load.click();
+    if(!tourPlan||document.getElementById('tour-editor-status').textContent.includes('Move'))
+      throw Error(`Preset ${preset.id}: ${document.getElementById('tour-editor-status').textContent}`);
+    const route=tourPlan,start=route.samples[0],finish=route.samples.at(-1);
+    const cruise=createTourDrive(route);cruise.automatic=true;
+    const idle={forward:false,accelerate:false,reverse:false,steer:0,handbrake:false,drift:false};
+    let frames=0;
+    while(cruise.automatic&&frames++<50000)stepTourDrive(cruise,1/30,idle,CARS.car);
+    routes.push({id:preset.id,length:route.length,points:route.points.length,
+      expectedPoints:preset.stops.length+2,cruiseFinished:cruise.distance===route.length&&!cruise.automatic,
+      cruiseFrames:frames,
+      startBlocked:staticVehicleBlocked(actorBox('car',{x:start[0],z:start[2],yaw:route.directions[0]})),
+      finishBlocked:staticVehicleBlocked(actorBox('car',{x:finish[0],z:finish[2],yaw:route.directions.at(-1)})),
+      saved:readBuiltTour()?.length===route.points.length,
+      groundStart:Math.abs(start[1]-walkingGround(start[0],start[2]))<0.2,
+      groundFinish:Math.abs(finish[1]-walkingGround(finish[0],finish[2]))<0.2});
+  }
+  return {routes,oldButtonGone:!document.getElementById('tour-example')};
+};
+window.captureLongRouteQA = () => {
+  const menu=document.getElementById('tour-preset');menu.value='thames';
+  document.getElementById('tour-load-preset').click();
+  if(!tourPlan)throw Error('Long route preview missing');
+  tourDrive=null;releaseDrive();setMode('orbit');inMainMenu=false;
+  const pose=sampleTourRoute(tourPlan,tourPlan.length*.35);
+  camera.position.set(pose.x-Math.sin(pose.yaw)*55,pose.y+68,pose.z-Math.cos(pose.yaw)*55);
+  camera.lookAt(pose.x,pose.y,pose.z);controls.target.set(pose.x,pose.y,pose.z);
+  setTourDeckEmphasis(tourDeck,1);
+  document.getElementById('ui').hidden=true;labelRenderer.domElement.style.display='none';renderScene(0);
+  return {length:tourPlan.length,center:[pose.x,pose.y,pose.z],camera:camera.position.toArray()};
+};
 window.prepareCruiseCheck = () => {
-  document.getElementById('tour-example').click();
-  document.getElementById('tour-generate').click();
+  generateTour(bridgeRegressionPoints(),false);
   if (!tourPlan) throw Error('Example route did not generate');
   setLifeVisibility(false);
   startTourDrive({points:tourPlan.points}, 'car');
@@ -75,9 +152,11 @@ window.captureStMaryQA = () => {
 window.captureSomersetQA = (view=0) => {
   tourDrive=null;releaseDrive();setMode('orbit');inMainMenu=true;
   const center=new THREE.Vector3(-104,11,-31),yaw=-2.79;
+  if(view===3)center.y=20;
+  if(view===4)center.y=13;
   const front=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
   const side=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-  const [distance,lateral,height]=[[28,0,18],[40,10,23],[47,0,25]][view];
+  const [distance,lateral,height]=[[28,0,18],[40,10,23],[47,0,25],[24,0,29],[50,0,2.5]][view];
   camera.position.copy(center).addScaledVector(front,distance).addScaledVector(side,lateral);
   camera.position.y=height;
   camera.lookAt(center);controls.target.copy(center);hours=14;setLook('london');
@@ -173,7 +252,7 @@ window.captureSomersetInteriorQA = () => {
 window.checkTourFlow = () => {
   kbSource.reset();
   const click=id=>document.getElementById(id).click();
-  click('tour-example');click('tour-generate');
+  generateTour(bridgeRegressionPoints(),false);
   if(!tourPlan)throw Error(document.getElementById('tour-editor-status').textContent);
   const route=tourPlan, surface=tourDeck.userData.deckMaterials[0];
   const ghost=surface.opacity;
