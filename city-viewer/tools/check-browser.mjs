@@ -178,6 +178,10 @@ try {
   const vaultShot = await cdp('Page.captureScreenshot', {format:'png'});
   writeFileSync(join(profile, 'somerset-vault.png'), Buffer.from(vaultShot.data, 'base64'));
   console.log('Somerset vault:', vault, join(profile, 'somerset-vault.png'));
+  const wall = await evaluate('window.captureSomersetInteriorQA(2)');
+  const wallShot = await cdp('Page.captureScreenshot', {format:'png'});
+  writeFileSync(join(profile, 'somerset-wall.png'), Buffer.from(wallShot.data, 'base64'));
+  console.log('Somerset wall:', wall, join(profile, 'somerset-wall.png'));
   assert.deepEqual(errors, [], 'No renderer exceptions');
   console.log('Browser regression passed. Screenshot:', join(profile, 'bridge.png'));
 } finally {

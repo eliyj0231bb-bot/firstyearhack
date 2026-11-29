@@ -31,6 +31,8 @@ The [daylight facade render](somerset-house/strand-daylight-match.png) was check
 
 The [vault plaster render](somerset-house/strand-vault-plaster.png) shows the revised soffits from pedestrian height. The [2022 passage photograph by Dylan Moore](https://commons.wikimedia.org/wiki/File:Somerset_House,_Strand_entrance_-_geograph.org.uk_-_7236218.jpg) shows pale painted plaster, broad panel mouldings and decorated transverse ribs. The game now uses a separate untextured plaster material and curved flat bands instead of masonry-textured ceilings and narrow cylindrical ribs. The panel divisions are inferred from the mapped passage length; heraldic relief, side-wall ornament and measured spacing remain unfinished. The source photograph is not bundled as a texture.
 
+The [passage wall render](somerset-house/strand-wall-relief.png) records the next comparison with the same [2022 photograph](https://commons.wikimedia.org/wiki/File:Somerset_House,_Strand_entrance_-_geograph.org.uk_-_7236218.jpg). The former masonry texture made the entire inner wall read as rough brick. The long side walls now use a separate smooth limestone material with shallow panel borders, wall pilasters, cornices and small relief bosses. The paired support columns use smooth stone and leaf-like capital silhouettes. The entrance and exit arch masonry retains its course texture. Panel widths follow the map footprint, not a measured historic survey; the real passage has much richer carving and openings than this stage reproduces.
+
 The source photographs stay on their collection sites. Before adding a photograph as a game texture, record its author, source page, license and modifications in [the surface credits](../surfaces/README.md).
 
 ## Character, vehicle and street study

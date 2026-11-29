@@ -265,6 +265,16 @@ window.captureSomersetInteriorQA = (view=0) => {
     labelRenderer.domElement.style.display='none';renderScene(0);
     return {camera:camera.position.toArray(),lookingAt:[tx,7.63,tz]};
   }
+  if(view===2){
+    releaseDrive();DRIVE.group.visible=false;
+    const [cx,cz]=landmarks.somersetPassage.world(-1,-7);
+    const [tx,tz]=landmarks.somersetPassage.world(-7,-12);
+    camera.position.set(cx,1.72,cz);
+    camera.lookAt(tx,3.72,tz);
+    document.getElementById('ui').hidden=true;
+    labelRenderer.domElement.style.display='none';renderScene(0);
+    return {camera:camera.position.toArray(),lookingAt:[tx,3.72,tz]};
+  }
   releaseDrive();mount('car',{x,z,yaw},null);
   DRIVE.camMode=0;
   updateSightseeingCamera(1/60,CARS.car,0);

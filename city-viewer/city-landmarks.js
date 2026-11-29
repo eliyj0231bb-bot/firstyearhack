@@ -28,6 +28,8 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
   const plaster = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.94,
     emissive:0xd8ccbd,emissiveIntensity:0.08});
   plaster.name = 'Landmarks · painted vault plaster';
+  const ashlar = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.91});
+  ashlar.name = 'Landmarks · smooth passage limestone';
   const clockFaces = [], omitted = new Set(), styles = new Map();
   const clockHands = [];
   let fountain, towerFootprint, somersetPassage;
@@ -139,11 +141,11 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
     face.shape(archPoints(w,h,rise,pointed),0,x,y+0.012,z+0.12,fill,lit?windows:stone);
   }
 
-  function column(face,x,y,z,r,h,color=limestone) {
-    face.box(r*2.55,0.27,r*2.55,x,y+0.135,z,color);
+  function column(face,x,y,z,r,h,color=limestone,material=stone) {
+    face.box(r*2.55,0.27,r*2.55,x,y+0.135,z,color,material);
     face.profile([[r*1.22,y+0.27],[r*1.22,y+0.40],[r*1.04,y+0.54],[r,y+0.66],
-      [r*0.84,y+h-0.71],[r*0.95,y+h-0.53],[r*1.18,y+h-0.33],[r*1.23,y+h-0.16]],x,z,color,stone,12);
-    face.box(r*2.6,0.18,r*2.6,x,y+h-0.09,z,color);
+      [r*0.84,y+h-0.71],[r*0.95,y+h-0.53],[r*1.18,y+h-0.33],[r*1.23,y+h-0.16]],x,z,color,material,12);
+    face.box(r*2.6,0.18,r*2.6,x,y+h-0.09,z,color,material);
   }
 
   function cornice(face,w,y,d,z,color=lightStone) {
@@ -585,8 +587,39 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
         addSegment(...wa,...wb,7.65);
         const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
         const wall=portico.frame((a[0]+b[0])/2,(a[1]+b[1])/2,-Math.atan2(dz,dx));
-        wall.box(length,7.65,0.32,0,3.825,0,limestone);
-        wall.box(length,0.17,0.50,0,7.56,0,lightStone);
+        const inner=side<0?1:-1;
+        wall.box(length,7.65,0.32,0,3.825,0,0xd2c6b4,ashlar);
+        wall.box(length,0.17,0.40,0,7.56,0,lightStone,ashlar);
+        if(length>5){
+          const bays=3,bayWidth=length/bays;
+          wall.box(length,0.28,0.13,0,0.33,inner*0.20,0xc7b9a5,ashlar);
+          for(const [height,y] of [[0.17,5.73],[0.23,6.09],[0.17,6.31]])
+            wall.box(length,height,0.12,0,y,inner*0.21,lightStone,ashlar);
+          for(let bay=0;bay<bays;bay++){
+            const bx=(bay+0.5)*bayWidth-length/2,panelWidth=bayWidth-0.90;
+            wall.box(panelWidth,3.90,0.055,bx,3.43,inner*0.19,0xcbbdaa,ashlar);
+            for(const edge of [-1,1])
+              wall.box(0.11,3.95,0.10,bx+edge*panelWidth/2,3.43,
+                inner*0.22,lightStone,ashlar);
+            for(const py of [1.47,5.39])
+              wall.box(panelWidth+0.12,0.11,0.10,bx,py,inner*0.22,lightStone,ashlar);
+            wall.mesh(new THREE.TorusGeometry(0.27,0.055,6,16)
+              .translate(bx,4.65,inner*0.27),0xb9ab96,ashlar);
+            wall.mesh(new THREE.SphereGeometry(0.18,10,7)
+              .scale(0.84,1.10,0.35).translate(bx,4.65,inner*0.28),
+              0xddd0bf,ashlar);
+            for(const offset of [-0.38,0.38])
+              wall.mesh(new THREE.SphereGeometry(0.12,8,5)
+                .scale(0.60,1.40,0.30).translate(bx+offset,4.65,inner*0.28),
+                0xd9ccb9,ashlar);
+          }
+          for(let boundary=0;boundary<=bays;boundary++){
+            const bx=boundary*bayWidth-length/2;
+            wall.box(0.31,5.44,0.14,bx,3.17,inner*0.20,0xe1d5c4,ashlar);
+            wall.box(0.58,0.22,0.17,bx,5.95,inner*0.20,lightStone,ashlar);
+            wall.box(0.48,0.25,0.16,bx,0.37,inner*0.20,0xbfb09d,ashlar);
+          }
+        }
       }
     }
     face.box(20.2,12.55,0.55,0,14.375,0.05,portland);
@@ -696,7 +729,14 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
         const x=left+row*width;
         for(const offset of [-0.30,0.30]){
           const cz=z+offset;
-          column(face,x,0,cz,0.22,6.40,lightStone);
+          column(face,x,0,cz,0.22,6.40,0xd8cbb9,ashlar);
+          for(let leaf=0;leaf<8;leaf++){
+            const angle=leaf*Math.PI/4;
+            face.mesh(new THREE.SphereGeometry(0.13,7,5)
+              .scale(0.65,1.65,0.62)
+              .translate(x+0.20*Math.cos(angle),5.90,cz+0.20*Math.sin(angle)),
+              0xe5d9c8,ashlar);
+          }
           const r=0.33;
           for(let side=0;side<8;side++){
             const a=world(x+r*Math.cos(side*Math.PI/4),cz+r*Math.sin(side*Math.PI/4));
