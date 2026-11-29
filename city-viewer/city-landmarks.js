@@ -25,6 +25,9 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
   };
   const metal = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.44, metalness: 0.38});
   const windows = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.35, emissive: 0xe1b883, emissiveIntensity: 0});
+  const plaster = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.94,
+    emissive:0xd8ccbd,emissiveIntensity:0.08});
+  plaster.name = 'Landmarks · painted vault plaster';
   const clockFaces = [], omitted = new Set(), styles = new Map();
   const clockHands = [];
   let fountain, towerFootprint, somersetPassage;
@@ -656,23 +659,32 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
       }
       const geo=new THREE.BufferGeometry();
       geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-      geo.computeVertexNormals();face.mesh(geo,color);
+      geo.computeVertexNormals();face.mesh(geo,color,plaster);
     };
     for(let aisle=0;aisle<3;aisle++){
+      const vaultBands=6;
       for(let z=0;z>-22;z-=2.75){
         const end=Math.max(-22,z-2.75);
-        for(let band=0;band<8;band++){
-          const u0=-1+band*0.25,u1=u0+0.25;
-          vaultPatch(aisle,u0,u1,z,end,0,lightStone);
-          if(band>0&&band<7&&end-z<-1)
-            vaultPatch(aisle,u0+0.035,u1-0.035,z-0.22,end+0.22,0.026,shadeStone);
+        for(let band=0;band<vaultBands;band++){
+          const u0=-1+band*2/vaultBands,u1=u0+2/vaultBands;
+          vaultPatch(aisle,u0,u1,z,end,0,0xe9e2d8);
+          if(band>0&&band<vaultBands-1&&end-z<-1)
+            vaultPatch(aisle,u0+0.035,u1-0.035,z-0.22,end+0.22,0.026,0xd9d0c3);
+        }
+        for(let band=1;band<vaultBands;band++){
+          const u=-1+band*2/vaultBands;
+          vaultPatch(aisle,u-0.018,u+0.018,z,end,0.060,0xece6dd);
         }
       }
       for(let z=0;z>=-22;z-=2.75){
-        for(let band=0;band<16;band++){
-          const a=vaultPoint(aisle,-1+band/8,z,0.075);
-          const b=vaultPoint(aisle,-1+(band+1)/8,z,0.075);
-          face.beam(a,b,0.075,lightStone,stone,5);
+        for(let band=0;band<vaultBands*2;band++){
+          const u0=-1+band/vaultBands;
+          vaultPatch(aisle,u0,u0+1/vaultBands,z+0.09,z-0.09,0.065,0xece6dd);
+        }
+        if(z>-22){
+          const [x,y,depth]=vaultPoint(aisle,0,z-0.16,0.11);
+          face.mesh(new THREE.SphereGeometry(0.24,10,6)
+            .scale(1,0.24,1.35).translate(x,y,depth),0xeee5d8,plaster);
         }
       }
     }
