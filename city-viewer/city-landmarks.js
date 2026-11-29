@@ -543,6 +543,8 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
         panel.box(w+0.68,0.15,0.38,x,y+h+0.22,z+0.10,portland);
         panel.shape([[-w/2-0.45,0],[w/2+0.45,0],[0,0.54]],0.12,
           x,y+h+0.29,z+0.18,portland);
+        panel.shape([[-w/2-0.26,0.10],[w/2+0.26,0.10],[0,0.44]],0,
+          x,y+h+0.29,z+0.31,portlandShadow);
       }else panel.box(w+0.42,0.17,0.33,x,y+h+0.16,z+0.08,portland);
     };
     const voussoirs=(panel,x,base,width,height,rise,z)=>{
@@ -783,10 +785,22 @@ function createCityLandmarks({THREE, mergeGeometries, buildings, names, roofs, p
       for(const x of [-1.01,0,1.01])wing.box(0.075,4.15,0.12,x,2.60,0.51,portland);
       wing.box(3.35,0.11,0.22,0,4.67,0.52,portland);
       wing.box(6.36,0.28,0.58,0,7.82,0.12,portland);
+      wing.box(6.16,0.17,0.40,0,8.12,0.58,portland);
+      for(const bx of [-2.32,-1.55,-0.78,0,0.78,1.55,2.32])
+        wing.round(0.11,0.16,0.53,bx,8.47,0.61,portland,stone,8);
+      wing.box(6.16,0.16,0.42,0,8.79,0.58,portland);
       sash(wing,0,9.14,0.24,2.70,4.55,true);
       sash(wing,0,15.20,0.24,2.04,2.50,false);
       wing.box(6.36,0.32,0.66,0,18.17,0.20,portland);
       cornice(wing,6.36,19.21,0.82,0.18,portland);
+      // The giant-order columns continue across the six wing bays. Add only
+      // one boundary column per bay: the centre screen already owns the two
+      // columns adjoining the open three-arch passage.
+      const columnX=center<0?-3.18:3.18;
+      column(wing,columnX,8.22,0.72,0.42,10.91,statueStone);
+      for(const dx of [-0.25,0,0.25])
+        wing.shape([[-0.09,0],[0.09,0],[0.16,0.51],[0,0.38],[-0.16,0.51]],
+          0.06,columnX+dx,18.39,1.17,statueStone);
       for(let baluster=-2;baluster<=2;baluster++)
         wing.round(0.11,0.14,0.65,baluster*1.02,19.86,0.18,portland,stone,8);
       wing.box(6.36,0.19,0.67,0,20.23,0.18,portland);

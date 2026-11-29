@@ -27,6 +27,8 @@ The later [street-level Strand render](somerset-house/strand-refined.png) shows 
 
 The [attic detail render](somerset-house/strand-attic-detail.png) records the taller four standing figures and the central shield-and-figure group after comparison with the [2014 Strand entrance photograph](https://commons.wikimedia.org/wiki/File:Strand_Entrance_of_Somerset_House-15980195384.jpg). A brighter stone tint separates the silhouettes from the wall in the game's overcast lighting. Anatomy, drapery and heraldic carving are still simplified; no 95% accuracy score is assigned.
 
+The [daylight facade render](somerset-house/strand-daylight-match.png) was checked against Stephen Richards's [2011 Strand frontage photograph, CC BY-SA 2.0](https://commons.wikimedia.org/wiki/File:Somerset_House,_Strand.jpg). The image shows a continuous Corinthian column rhythm and balustrade above the nine arches, plus prominent triangular window pediments. The six modeled wing bays now carry the missing upper columns, balcony balusters and more legible pediment recesses. This is an oblique game diagnostic, not a camera-calibrated comparison. The reference photograph is not bundled in the game. Dylan Moore's [2022 Strand passage photograph, CC BY-SA 2.0](https://commons.wikimedia.org/wiki/File:Somerset_House,_Strand_entrance_-_geograph.org.uk_-_7236218.jpg) also documents the vaulted coffers and ornamental ribs for later vestibule refinement.
+
 The source photographs stay on their collection sites. Before adding a photograph as a game texture, record its author, source page, license and modifications in [the surface credits](../surfaces/README.md).
 
 ## Character, vehicle and street study
