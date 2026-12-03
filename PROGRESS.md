@@ -1,6 +1,26 @@
 # Model realism progress
 
-Status: **model optimization resumed (2026-11-29)**. Repository `eliyj0231bb-bot/firstyearhack`. Integration branch `city-viewer`. Cloud scheduling is still unavailable in this session.
+Status: **model optimization paused; modeling tools configured (2026-12-03)**. Repository `eliyj0231bb-bot/firstyearhack`. Integration branch `city-viewer`. Cloud scheduling is still unavailable in this session.
+
+## Modeling tool setup (2026-12-03)
+
+- Working project: `F:\work\GTA_London`, fork `eliyj0231bb-bot/firstyearhack`, branch `city-viewer`. All 10,094 original files were copied and SHA256-checked; the second comparison permits Git's disposable index stat cache to differ. The source commit was `4a738684a379295e8a3d2deeaf08f1c11586bd25`.
+- Migration cleanup remains pending: this session rejects moving the old `D:\下载\firstyearhack\.git` directory. The original repository was restored and retained intact, with an `打开 F 盘项目.lnk` shortcut pointing to the F-drive project. Both temporary migration backup directories were checked and removed. Open this project from F in Codex and GitHub Desktop, release the old directory, then finish removing the old duplicate only after confirming the fork history and working files remain available.
+- Installed official Blender 5.3.0 at `F:\tools\Blender` and uv 0.13.12 at `F:\tools\uv`. Installed `mcp-for-blender` 2.4.1 with an independent Python 3.11 environment under `F:\tools\uv-tools\mcp-for-blender`. Codex's global `blender` MCP uses that environment's Python with `-m blender_mcp`, with telemetry disabled. The addon protocol 17 matches the server.
+- Enabled the Blender addon and Poly Haven in saved preferences/startup settings. Its listener is restricted to `127.0.0.1:9876`; remote access and the addon's paid generation providers are disabled. Verified the actual MCP addon status, the default scene, and a Poly Haven texture search (Brick Wall 10, CC0). No asset was imported into the game. Temporary verification processes were closed after checking.
+- Installed the official `tripo-studio-mcp` instructions and connected global `tripo` to `https://msapi.tripo3d.ai/mcp` with Studio OAuth. Browser authorization succeeded; read-only model and task queries both succeeded with empty lists. No generation, upload, or export was requested. Credentials remain outside Git. The account's live plan and free balance have not been verified.
+- Spending rule: use only verified free allowance; never buy a plan, additional credits or automatic top-ups. If free eligibility or remaining allowance cannot be established, stop Tripo writes and continue with local Blender and free Poly Haven assets. The Blender addon API/Premium generation path stays disabled; Studio OAuth is separate.
+- Validation from F: all 46 `npm test` cases passed, and a temporary game server returned HTTP 200 for the launcher. Existing Node module-format warnings remain. No game EXE was launched or rebuilt, and no models or gameplay were changed. Model optimization remains paused pending the user's next instruction. Blender is local and must be open for its MCP; these connections do not configure unattended cloud execution.
+
+## Cloud handoff checkpoint (2026-12-03)
+
+- Development and local migration remain paused. The user intends to let dot continue in an independent cloud checkout of this fork on `city-viewer`. Full handoff: https://chatgpt.com/space/page_f1e095a181148191ab88c60160b58682 . Verify cloud development, AI model/Agent capability and quota before the user considers deleting local project repositories.
+- The D-drive duplicate was retained with its shortcut to `F:\work\GTA_London`; no junction replacement or duplicate deletion was performed in the continuation. The latest full SHA256 comparison and repeated test attempts did not complete and were stopped. The F-drive `git fsck --full` passed; this does not replace working-file verification. Earlier passing tests above describe the preceding setup session.
+- A migration script draft named `Complete-Migration.ps1` was previously observed and syntax-parsed, but is absent from the current local workspace. Its verification and Apply workflows were never validated end to end. No such script is included in this checkpoint, and cloud onboarding must not perform local disk cleanup.
+- Blender plus `mcp-for-blender` is the main modeling/editing route. Poly Haven supplies free CC0 assets, materials and HDRIs; it is not an autonomous AI Agent. Tripo Studio MCP is optional external AI 3D generation, subject to cloud OAuth and verified free eligibility/balance. Windows installations, live processes, MCP setup and credentials do not transfer through Git.
+- Only verified free allowance may be used. Never buy plans or credits or enable automatic top-ups. If Tripo free allowance cannot be verified, keep generation/upload/export disabled and use Blender plus free assets.
+- The user's possible deletion of local project copies is conditional on a complete cloud workflow and preserved commits, unique untracked files and assets. This is not an instruction to delete local repositories. No scheduled work, paid generation or gameplay change was started.
+- This remote checkpoint carries forward the documentation from local commit `95d7f5101213fef6b135fc358acd275ce2f4937b` through a new GitHub-created commit, since the local Git metadata is not writable and local GitHub DNS resolution failed. It does not upload that original commit object or change the local branch history.
 
 ## Goal and acceptance
 
